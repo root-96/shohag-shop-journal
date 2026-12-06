@@ -10,7 +10,7 @@ Daily closing, MFS wallet, SIM flexiload, minute scratch card, and capital In/Ou
 python -m http.server 8080
 ```
 
-Open `http://localhost:8080` in your browser. By default, the app connects to the deployed Google Apps Script Web App (`Google Sheet` mode). Local Demo mode (PIN: `1234`) is enabled only on `localhost` and disabled on public web hosting.
+Open `http://localhost:8080` in your browser. By default, the app connects to the deployed Google Apps Script Web App (`Google Sheet` mode). On public hosting, it runs strictly live-only (`cache: 'no-store'`) with zero ledger data persisted in `localStorage`. Local Demo mode (PIN: `1234`) is enabled only on `localhost`.
 
 ## 2. Live Google Sheet & Daily PIN
 

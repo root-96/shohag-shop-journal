@@ -126,14 +126,18 @@
       const appPin = useStorage('ssj_app_pin', '');
       const pinVerifiedDate = useStorage('ssj_pin_verified_date', '');
       const verifiedPin = useStorage('ssj_verified_pin', '');
-      const localDb = useStorage('ssj_local_db_v1', clone(SEED_DB));
-
       const isGasHosted = Boolean(window.google && window.google.script && window.google.script.run);
       const allowLocalDemo = IS_LOCALHOST;
-      if (!allowLocalDemo && !apiUrl.value) apiUrl.value = DEFAULT_API_URL;
+      const localDb = allowLocalDemo ? useStorage('ssj_local_db_v1', clone(SEED_DB)) : ref(null);
+      if (!allowLocalDemo) {
+        try { localStorage.removeItem('ssj_local_db_v1'); } catch {}
+        if (!apiUrl.value) apiUrl.value = DEFAULT_API_URL;
+      }
       const effectiveApiUrl = computed(() => isGasHosted ? '' : (apiUrl.value || (allowLocalDemo ? '' : DEFAULT_API_URL)));
       const db = reactive(allowLocalDemo && !effectiveApiUrl.value ? clone(localDb.value) : clone(EMPTY_DB));
       const saving = ref(false);
+      const loadingLive = ref(false);
+      const syncing = ref(false);
       const activeTab = ref('daily');
       const selectedDate = ref(dayjs().format('YYYY-MM-DD'));
       const pinInput = ref('');
@@ -294,6 +298,7 @@
       }
 
       function persistLocal() {
+        if (!allowLocalDemo) return;
         localDb.value = clone({ config: db.config, settings: db.settings, capital: db.capital, details: db.details, journal: db.journal });
       }
 
@@ -309,8 +314,8 @@
           }
           if (effectiveApiUrl.value) {
             const res = (action === 'bootstrap' || action === 'verifyPin')
-              ? await fetch(`${effectiveApiUrl.value}?action=${action}&pin=${encodeURIComponent(pinToSend)}`)
-              : await fetch(effectiveApiUrl.value, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, pin: pinToSend, payload }) });
+              ? await fetch(`${effectiveApiUrl.value}?action=${action}&pin=${encodeURIComponent(pinToSend)}&_t=${Date.now()}`, { cache: 'no-store' })
+              : await fetch(effectiveApiUrl.value, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, pin: pinToSend, payload }) });
             const json = await res.json();
             if (!json.ok) throw new Error(json.error || 'Request failed');
             return json.data ?? json;
@@ -359,8 +364,26 @@
       function lockNow() {
         pinVerifiedDate.value = '';
         verifiedPin.value = '';
+        appPin.value = '';
         pinInput.value = '';
         pinError.value = '';
+        if (!allowLocalDemo || effectiveApiUrl.value) {
+          applyServerData(clone(EMPTY_DB));
+        }
+      }
+
+      async function refreshLive() {
+        if (!isGasHosted && !effectiveApiUrl.value) return;
+        syncing.value = true;
+        try {
+          const data = await callBackend('bootstrap');
+          if (data) applyServerData(data);
+          Toast.fire({ icon: 'success', title: 'লাইভ ডাটা আপডেট হয়েছে' });
+        } catch (err) {
+          Toast.fire({ icon: 'warning', title: err.message || 'Sync failed' });
+        } finally {
+          syncing.value = false;
+        }
       }
 
       async function updateAppPin() {
@@ -578,23 +601,26 @@
         if (allowLocalDemo && !effectiveApiUrl.value && db.config && !db.config.App_PIN) db.config.App_PIN = '1234';
         loadDateIntoForm(selectedDate.value);
         if (isUnlocked.value && (isGasHosted || effectiveApiUrl.value)) {
+          loadingLive.value = true;
           try {
             const data = await callBackend('bootstrap');
             if (data) applyServerData(data);
           } catch (err) {
             Toast.fire({ icon: 'warning', title: err.message || 'Offline / sync failed' });
+          } finally {
+            loadingLive.value = false;
           }
         }
       });
 
       return {
-        isOnline, db, saving, activeTab, tabs, selectedDate, formBalances, formCardQty, formCash, formNotes,
+        isOnline, db, saving, loadingLive, syncing, activeTab, tabs, selectedDate, formBalances, formCardQty, formCash, formNotes,
         capForm, capitalTypes, capitalChannels, settingsFilter, settingsQuery, newItem, draftApiUrl, draftPin,
         pinInput, pinError, pinChecking, newPin, isUnlocked, allowLocalDemo,
         shopName, modeLabel, activeByCategory, brandColor, brandIcon, fmtDate, fmtMoney, fmtSigned, journalRows, isSavedDay,
         liveMfsTotal, liveSimTotal, liveCardsTotal, liveTotalAssets, liveNetInvest, liveOverallPL, liveDailyPL,
         totalCapIn, totalCapOut, summaryKpis, filteredSettings, countByCat,
-        unlockWithPin, lockNow, updateAppPin,
+        unlockWithPin, lockNow, refreshLive, updateAppPin,
         saveClosing, addCapital, deleteCapital, saveSettings, addSettingItem, copyPreviousDay,
         copyWhatsAppSummary, connectSheet, useLocalMode, resetLocalDemo, useDefaultSheet, shiftDate, stepCard, openDate
       };

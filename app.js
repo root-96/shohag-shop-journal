@@ -3,6 +3,8 @@
   const { useStorage, useOnline, useClipboard } = VueUse;
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
+  const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
+  const EMPTY_DB = { config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
 
   const Toast = Swal.mixin({
     toast: true,
@@ -127,7 +129,10 @@
       const localDb = useStorage('ssj_local_db_v1', clone(SEED_DB));
 
       const isGasHosted = Boolean(window.google && window.google.script && window.google.script.run);
-      const db = reactive(clone(localDb.value));
+      const allowLocalDemo = IS_LOCALHOST;
+      if (!allowLocalDemo && !apiUrl.value) apiUrl.value = DEFAULT_API_URL;
+      const effectiveApiUrl = computed(() => isGasHosted ? '' : (apiUrl.value || (allowLocalDemo ? '' : DEFAULT_API_URL)));
+      const db = reactive(allowLocalDemo && !effectiveApiUrl.value ? clone(localDb.value) : clone(EMPTY_DB));
       const saving = ref(false);
       const activeTab = ref('daily');
       const selectedDate = ref(dayjs().format('YYYY-MM-DD'));
@@ -154,7 +159,7 @@
       const settingsFilter = ref('ALL');
       const settingsQuery = ref('');
       const newItem = reactive({ category: 'CARD', displayName: '', unitPrice: null, note: '' });
-      const draftApiUrl = ref(apiUrl.value);
+      const draftApiUrl = ref(effectiveApiUrl.value || DEFAULT_API_URL);
       const draftPin = ref(appPin.value);
 
       const tabs = [
@@ -167,7 +172,7 @@
       const capitalChannels = ['Cash', 'bKash', 'Nagad', 'Rocket', 'upay', 'mCash', 'tap', 'Bank', 'Other MFS'];
 
       const shopName = computed(() => (db.config && db.config.Shop_Name) || 'Shohag Shop');
-      const modeLabel = computed(() => isGasHosted ? 'Apps Script' : (apiUrl.value ? 'Google Sheet' : 'Local Demo'));
+      const modeLabel = computed(() => isGasHosted ? 'Apps Script' : (effectiveApiUrl.value ? 'Google Sheet' : 'Local Demo'));
 
       const activeByCategory = (cat) =>
         db.settings.filter((s) => s.category === cat && s.active).sort((a, b) => a.sortOrder - b.sortOrder);
@@ -302,13 +307,16 @@
               runner[fnMap[action]]((action === 'bootstrap' || action === 'verifyPin') ? pinToSend : { ...payload, pin: pinToSend });
             });
           }
-          if (apiUrl.value) {
+          if (effectiveApiUrl.value) {
             const res = (action === 'bootstrap' || action === 'verifyPin')
-              ? await fetch(`${apiUrl.value}?action=${action}&pin=${encodeURIComponent(pinToSend)}`)
-              : await fetch(apiUrl.value, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, pin: pinToSend, payload }) });
+              ? await fetch(`${effectiveApiUrl.value}?action=${action}&pin=${encodeURIComponent(pinToSend)}`)
+              : await fetch(effectiveApiUrl.value, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, pin: pinToSend, payload }) });
             const json = await res.json();
             if (!json.ok) throw new Error(json.error || 'Request failed');
             return json.data ?? json;
+          }
+          if (!allowLocalDemo) {
+            throw new Error('Google Sheet Web App URL is required.');
           }
           return null;
         } catch (err) {
@@ -329,7 +337,7 @@
         pinError.value = '';
         pinChecking.value = true;
         try {
-          if (isGasHosted || apiUrl.value) {
+          if (isGasHosted || effectiveApiUrl.value || !allowLocalDemo) {
             const data = await callBackend('bootstrap', {}, code);
             if (data) applyServerData(data);
           } else {
@@ -538,6 +546,7 @@
       }
 
       function useLocalMode() {
+        if (!allowLocalDemo) return;
         apiUrl.value = '';
         draftApiUrl.value = DEFAULT_API_URL;
         applyServerData(clone(localDb.value));
@@ -546,6 +555,7 @@
       }
 
       function resetLocalDemo() {
+        if (!allowLocalDemo) return;
         localDb.value = clone(SEED_DB);
         apiUrl.value = '';
         draftApiUrl.value = DEFAULT_API_URL;
@@ -554,14 +564,20 @@
         Toast.fire({ icon: 'success', title: 'Demo data reset!' });
       }
 
+      function useDefaultSheet() {
+        apiUrl.value = DEFAULT_API_URL;
+        draftApiUrl.value = DEFAULT_API_URL;
+        connectSheet();
+      }
+
       const shiftDate = (days) => { selectedDate.value = dayjs(selectedDate.value).add(days, 'day').format('YYYY-MM-DD'); };
       const stepCard = (id, delta) => { formCardQty[id] = Math.max(0, (Number(formCardQty[id]) || 0) + delta); };
       const openDate = (date) => { selectedDate.value = date; activeTab.value = 'daily'; };
 
       onMounted(async () => {
-        if (db.config && !db.config.App_PIN) db.config.App_PIN = '1234';
+        if (allowLocalDemo && !effectiveApiUrl.value && db.config && !db.config.App_PIN) db.config.App_PIN = '1234';
         loadDateIntoForm(selectedDate.value);
-        if (isUnlocked.value && (isGasHosted || apiUrl.value)) {
+        if (isUnlocked.value && (isGasHosted || effectiveApiUrl.value)) {
           try {
             const data = await callBackend('bootstrap');
             if (data) applyServerData(data);
@@ -574,13 +590,13 @@
       return {
         isOnline, db, saving, activeTab, tabs, selectedDate, formBalances, formCardQty, formCash, formNotes,
         capForm, capitalTypes, capitalChannels, settingsFilter, settingsQuery, newItem, draftApiUrl, draftPin,
-        pinInput, pinError, pinChecking, newPin, isUnlocked,
+        pinInput, pinError, pinChecking, newPin, isUnlocked, allowLocalDemo,
         shopName, modeLabel, activeByCategory, brandColor, brandIcon, fmtDate, fmtMoney, fmtSigned, journalRows, isSavedDay,
         liveMfsTotal, liveSimTotal, liveCardsTotal, liveTotalAssets, liveNetInvest, liveOverallPL, liveDailyPL,
         totalCapIn, totalCapOut, summaryKpis, filteredSettings, countByCat,
         unlockWithPin, lockNow, updateAppPin,
         saveClosing, addCapital, deleteCapital, saveSettings, addSettingItem, copyPreviousDay,
-        copyWhatsAppSummary, connectSheet, useLocalMode, resetLocalDemo, shiftDate, stepCard, openDate
+        copyWhatsAppSummary, connectSheet, useLocalMode, resetLocalDemo, useDefaultSheet, shiftDate, stepCard, openDate
       };
     }
   }).mount('#app');

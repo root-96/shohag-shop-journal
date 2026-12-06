@@ -434,7 +434,8 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <p class="small text-secondary mb-2">স্থানীয়ভাবে টেস্ট করতে <strong>Local Demo</strong> চালু আছে। লাইভ Google Sheet-এ সেভ করতে আপনার Apps Script Web App URL দিন:</p>
+          <p v-if="allowLocalDemo" class="small text-secondary mb-2">স্থানীয়ভাবে টেস্ট করতে <strong>Local Demo</strong> চালু করতে পারেন, অথবা লাইভ Google Sheet-এর Apps Script Web App URL দিন:</p>
+          <p v-else class="small text-secondary mb-2">লাইভ Google Sheet-এর সাথে সংযুক্ত আছে। প্রয়োজনে Apps Script Web App URL পরিবর্তন করুন:</p>
           <div class="mb-2">
             <label class="form-label small fw-semibold">Apps Script Web App URL</label>
             <input type="url" class="form-control form-control-sm" v-model.trim="draftApiUrl" placeholder="https://script.google.com/macros/s/.../exec">
@@ -445,8 +446,9 @@
           </div>
           <div class="d-flex flex-wrap gap-2">
             <button class="btn btn-sm btn-success" @click="connectSheet" :disabled="!draftApiUrl || saving">Connect & Sync</button>
-            <button class="btn btn-sm btn-outline-secondary" @click="useLocalMode">Use Local Demo</button>
-            <button class="btn btn-sm btn-outline-danger ms-auto" @click="resetLocalDemo">Reset Demo Data</button>
+            <button v-if="allowLocalDemo" class="btn btn-sm btn-outline-secondary" @click="useLocalMode">Use Local Demo</button>
+            <button v-if="allowLocalDemo" class="btn btn-sm btn-outline-danger ms-auto" @click="resetLocalDemo">Reset Demo Data</button>
+            <button v-if="!allowLocalDemo" class="btn btn-sm btn-outline-secondary ms-auto" @click="useDefaultSheet" :disabled="saving">Reset Default URL</button>
           </div>
         </div>
       </div>

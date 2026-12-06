@@ -110,6 +110,12 @@
     BL: '#F59E0B', TELETALK: '#16A34A'
   };
 
+  const KNOWN_ICONS = new Set([
+    'bkash', 'nagad', 'rocket', 'upay', 'mcash', 'tap', 'mycash',
+    'firstcash', 'okwallet', 'telecash', 'rupalicash', 'islamicwallet', 'meghnapay',
+    'gp', 'robi', 'airtel', 'bl', 'teletalk', 'skitto'
+  ]);
+
   createApp({
     setup() {
       const isOnline = useOnline();
@@ -171,6 +177,12 @@
         return key ? BRAND_COLORS[key] : '#0F766E';
       };
 
+      const brandIcon = (itemId) => {
+        const token = (String(itemId || '').split('_')[1] || '').toLowerCase();
+        return KNOWN_ICONS.has(token) ? `./icons/${token}.png` : '';
+      };
+
+      const fmtDate = (iso) => (iso && dayjs(iso).isValid() ? dayjs(iso).format('DD/MM/YYYY') : (iso || ''));
       const fmtMoney = (v) => '৳' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const fmtSigned = (v) => (Number(v || 0) >= 0 ? '+' : '-') + fmtMoney(Math.abs(Number(v || 0)));
 
@@ -395,7 +407,7 @@
             else db.journal.unshift(jRow);
             persistLocal();
           }
-          Toast.fire({ icon: 'success', title: `${date} হিসাব সেভ হয়েছে` });
+          Toast.fire({ icon: 'success', title: `${fmtDate(date)} হিসাব সেভ হয়েছে` });
         } catch (err) {
           Swal.fire('Error', err.message || String(err), 'error');
         } finally {
@@ -482,12 +494,12 @@
         const prev = journalRows.value.find((r) => r.date < selectedDate.value);
         if (!prev) return Toast.fire({ icon: 'info', title: 'আগের কোনো দিনের হিসাব নেই' });
         loadDateIntoForm(prev.date);
-        Toast.fire({ icon: 'success', title: `${prev.date} থেকে ব্যালেন্স কপি হয়েছে` });
+        Toast.fire({ icon: 'success', title: `${fmtDate(prev.date)} থেকে ব্যালেন্স কপি হয়েছে` });
       }
 
       async function copyWhatsAppSummary() {
         const lines = [
-          `*${shopName.value}* — ${selectedDate.value}`,
+          `*${shopName.value}* — ${fmtDate(selectedDate.value)}`,
           `MFS: ${fmtMoney(liveMfsTotal.value)}`,
           `SIM: ${fmtMoney(liveSimTotal.value)}`,
           `Cards: ${fmtMoney(liveCardsTotal.value)}`,
@@ -563,7 +575,7 @@
         isOnline, db, saving, activeTab, tabs, selectedDate, formBalances, formCardQty, formCash, formNotes,
         capForm, capitalTypes, capitalChannels, settingsFilter, settingsQuery, newItem, draftApiUrl, draftPin,
         pinInput, pinError, pinChecking, newPin, isUnlocked,
-        shopName, modeLabel, activeByCategory, brandColor, fmtMoney, fmtSigned, journalRows, isSavedDay,
+        shopName, modeLabel, activeByCategory, brandColor, brandIcon, fmtDate, fmtMoney, fmtSigned, journalRows, isSavedDay,
         liveMfsTotal, liveSimTotal, liveCardsTotal, liveTotalAssets, liveNetInvest, liveOverallPL, liveDailyPL,
         totalCapIn, totalCapOut, summaryKpis, filteredSettings, countByCat,
         unlockWithPin, lockNow, updateAppPin,

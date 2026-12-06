@@ -1,0 +1,20 @@
+# Shohag Shop Journal
+
+Daily closing, MFS wallet, SIM flexiload, minute scratch card, and capital In/Out journal backed by Google Sheets + Google Apps Script (`code.js`) with a mobile-first Vue 3 + Bootstrap 5 front end.
+
+**Live App (GitHub Pages):** `https://root-96.github.io/shohag-shop-journal/`
+
+## 1. Run Locally
+
+```powershell
+python -m http.server 8080
+```
+
+Open `http://localhost:8080` in your browser. By default, the app connects to the deployed Google Apps Script Web App (`Google Sheet` mode). You can switch to **Local Demo** mode anytime via the top-right sync button (Local Demo default PIN: `1234`).
+
+## 2. Live Google Sheet & Daily PIN
+
+1. Open your Google Sheet (`shohag-shop-journal`) → **Extensions → Apps Script**.
+2. Paste the contents of [`code.js`](code.js) into `Code.gs` and save.
+3. **Daily PIN (`App_PIN`):** Stored privately in your Google Sheet at `Settings!I5:J5` and validated server-side by `code.js`. The app verifies the PIN **once per day** per browser and lets you update it anytime in the `সেটিংস` tab.
+4. Deploy as Web App (**Execute as:** `Me`, **Who has access:** `Anyone`).

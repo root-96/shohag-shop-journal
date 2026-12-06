@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shohag Shop Journal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="./styles.css" rel="stylesheet">
+</head>
+<body>
+<div id="app" v-cloak>
+  <!-- Once-a-day PIN Lock Screen -->
+  <div v-if="!isUnlocked" class="pin-gate d-flex align-items-center justify-content-center min-vh-100 p-3">
+    <div class="ledger-card p-4 w-100" style="max-width:360px">
+      <div class="text-center mb-3">
+        <span class="badge rounded-3 p-3 mb-2" style="background:#0F766E"><i class="fa-solid fa-lock fs-4"></i></span>
+        <h5 class="fw-bold mb-1">{{ shopName }}</h5>
+        <div class="small text-secondary">আজকের হিসাব দেখতে পিন দিন (দিনে একবার)</div>
+      </div>
+      <form @submit.prevent="unlockWithPin">
+        <div class="mb-2">
+          <input type="password" inputmode="numeric" maxlength="8" autocomplete="one-time-code"
+            class="form-control form-control-lg text-center num fw-bold pin-input"
+            v-model.trim="pinInput" placeholder="••••" autofocus>
+        </div>
+        <div v-if="pinError" class="alert alert-danger py-2 small text-center mb-2">{{ pinError }}</div>
+        <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold" :disabled="pinChecking">
+          <i class="fa-solid me-2" :class="pinChecking ? 'fa-spinner fa-spin' : 'fa-unlock'"></i>
+          {{ pinChecking ? 'যাচাই হচ্ছে...' : 'আনলক করুন (Unlock)' }}
+        </button>
+      </form>
+      <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top small text-secondary">
+        <span><i class="fa-solid fa-shield-halved me-1"></i>{{ modeLabel }}</span>
+        <button class="btn btn-link btn-sm p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#connectModal">Google Sheet Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <template v-else>
+  <!-- Top Bar -->
+  <header class="topbar py-2">
+    <div class="container-lg d-flex align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge rounded-2 px-2 py-2" style="background:#0F766E"><i class="fa-solid fa-book-open"></i></span>
+        <div>
+          <div class="fw-bold lh-sm">{{ shopName }}</div>
+          <div class="small text-secondary lh-1">দৈনিক হিসাব খাতা</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge" :class="isOnline ? 'text-bg-light border' : 'text-bg-warning'">
+          <i class="fa-solid" :class="isOnline ? 'fa-wifi text-success' : 'fa-plane'"></i>
+          <span class="d-none d-sm-inline ms-1">{{ isOnline ? 'Online' : 'Offline' }}</span>
+        </span>
+        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#connectModal">
+          <i class="fa-solid fa-table-cells me-1"></i>
+          <span>{{ modeLabel }}</span>
+        </button>
+        <button class="btn btn-sm btn-outline-secondary" @click="lockNow" title="Lock app">
+          <i class="fa-solid fa-lock"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Reconciliation Bar -->
+  <section class="reconcile-bar py-2">
+    <div class="container-lg">
+      <div class="row g-2 align-items-center text-center text-sm-start">
+        <div class="col-6 col-md-3">
+          <div class="reconcile-label">মোট টাকা (Total Assets)</div>
+          <div class="reconcile-value num">{{ fmtMoney(liveTotalAssets) }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="reconcile-label">নিট ইনভেস্ট (Net Invest)</div>
+          <div class="reconcile-value num">{{ fmtMoney(liveNetInvest) }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="reconcile-label">মোট লাভ / ক্ষতি (Overall)</div>
+          <span class="badge num fs-6 fw-bold px-2 py-1" :class="liveOverallPL >= 0 ? 'profit-pill' : 'loss-pill'">
+            {{ fmtSigned(liveOverallPL) }}
+          </span>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="reconcile-label">দিনের লাভ / ক্ষতি (Day)</div>
+          <span class="badge num fs-6 fw-bold px-2 py-1" :class="liveDailyPL >= 0 ? 'profit-pill' : 'loss-pill'">
+            {{ fmtSigned(liveDailyPL) }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="container-lg my-3">
+    <!-- Tabs -->
+    <ul class="nav nav-pills nav-fill gap-1 mb-3">
+      <li class="nav-item" v-for="t in tabs" :key="t.id">
+        <button class="nav-link text-nowrap w-100" :class="{ active: activeTab === t.id }" @click="activeTab = t.id">
+          <i :class="t.icon" class="me-1"></i>{{ t.label }}
+        </button>
+      </li>
+    </ul>
+
+    <!-- TAB 1: DAILY CLOSING -->
+    <section v-show="activeTab === 'daily'">
+      <div class="ledger-card p-2 px-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-outline-secondary" @click="shiftDate(-1)" title="Previous day"><i class="fa-solid fa-chevron-left"></i></button>
+          <input type="date" class="form-control form-control-sm num fw-semibold" style="width:150px" v-model="selectedDate">
+          <button class="btn btn-sm btn-outline-secondary" @click="shiftDate(1)" title="Next day"><i class="fa-solid fa-chevron-right"></i></button>
+          <span class="badge" :class="isSavedDay ? 'text-bg-success' : 'text-bg-secondary'">
+            {{ isSavedDay ? 'Saved' : 'New Entry' }}
+          </span>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary" @click="copyPreviousDay" title="Copy previous day balances">
+            <i class="fa-regular fa-copy me-1"></i>গত দিনের ব্যালেন্স আনুন
+          </button>
+          <button class="btn btn-sm btn-outline-success" @click="copyWhatsAppSummary">
+            <i class="fa-brands fa-whatsapp me-1"></i>Copy Summary
+          </button>
+        </div>
+      </div>
+
+      <!-- 2-Column MFS & SIM (matches notebook layout) -->
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6" v-for="sec in [{cat:'MFS',title:'MFS ওয়ালেট (বিকাশ / নগদ)',icon:'fa-solid fa-wallet text-primary',cls:'text-primary',total:liveMfsTotal},{cat:'SIM',title:'SIM লোড (Flexiload)',icon:'fa-solid fa-sim-card text-success',cls:'text-success',total:liveSimTotal}]" :key="sec.cat">
+          <div class="ledger-card h-100">
+            <div class="ledger-card-head d-flex justify-content-between align-items-center">
+              <span><i :class="sec.icon" class="me-2"></i>{{ sec.title }}</span>
+              <span class="num fw-bold" :class="sec.cls">{{ fmtMoney(sec.total) }}</span>
+            </div>
+            <div class="ledger-row" v-for="item in activeByCategory(sec.cat)" :key="item.itemId">
+              <div class="d-flex align-items-center gap-2 text-truncate">
+                <span class="brand-dot" :style="{ background: brandColor(item.itemId) }"></span>
+                <span class="text-truncate fw-medium">{{ item.displayName }}</span>
+              </div>
+              <div class="input-group input-group-sm money-input">
+                <span class="input-group-text">৳</span>
+                <input type="number" min="0" step="any" class="form-control text-end num fw-semibold" v-model.number="formBalances[item.itemId]" placeholder="0">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minute Cards -->
+      <div class="ledger-card mb-3">
+        <div class="ledger-card-head d-flex justify-content-between align-items-center">
+          <span><i class="fa-solid fa-ticket text-warning me-2"></i>মিনিট কার্ড (পিস × রেট)</span>
+          <span class="num fw-bold">{{ fmtMoney(liveCardsTotal) }}</span>
+        </div>
+        <div class="ledger-row flex-wrap" v-for="item in activeByCategory('CARD')" :key="item.itemId">
+          <div class="d-flex align-items-center gap-2">
+            <span class="brand-dot" :style="{ background: brandColor(item.itemId) }"></span>
+            <div>
+              <div class="fw-medium lh-sm">{{ item.displayName }}</div>
+              <small class="text-secondary num">দর: {{ fmtMoney(item.unitPrice) }} / টি</small>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 ms-auto">
+            <div class="input-group input-group-sm">
+              <button class="btn btn-outline-secondary" type="button" @click="stepCard(item.itemId, -1)"><i class="fa-solid fa-minus"></i></button>
+              <input type="number" min="0" step="1" class="form-control qty-input num" v-model.number="formCardQty[item.itemId]" placeholder="0">
+              <button class="btn btn-outline-secondary" type="button" @click="stepCard(item.itemId, 1)"><i class="fa-solid fa-plus"></i></button>
+            </div>
+            <div class="text-end num fw-bold" style="min-width:86px">{{ fmtMoney((Number(formCardQty[item.itemId]) || 0) * item.unitPrice) }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cash & Notes -->
+      <div class="ledger-card p-3 mb-3">
+        <div class="row g-3 align-items-end">
+          <div class="col-12 col-sm-5">
+            <label class="form-label fw-semibold mb-1"><i class="fa-solid fa-money-bill-wave text-success me-1"></i>ক্যাশে টাকা আছে (Cash in Hand)</label>
+            <div class="input-group">
+              <span class="input-group-text fw-bold">৳</span>
+              <input type="number" min="0" step="any" class="form-control form-control-lg text-end num fw-bold" v-model.number="formCash" placeholder="0">
+            </div>
+          </div>
+          <div class="col-12 col-sm-7">
+            <label class="form-label fw-semibold mb-1">নোট / মন্তব্য (Notes)</label>
+            <input type="text" class="form-control form-control-lg" v-model.trim="formNotes" placeholder="যেমন: দিনের বিশেষ হিসাব বা বাকি">
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Save Row -->
+      <div class="d-none d-md-flex justify-content-end gap-2">
+        <button class="btn btn-success btn-lg px-4" :disabled="saving" @click="saveClosing">
+          <i class="fa-solid me-2" :class="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+          {{ saving ? 'Saving...' : 'Save Daily Closing' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: HISTORY / DASHBOARD -->
+    <section v-show="activeTab === 'history'">
+      <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3" v-for="kpi in summaryKpis" :key="kpi.label">
+          <div class="ledger-card p-3 h-100">
+            <div class="small text-secondary">{{ kpi.label }}</div>
+            <div class="fs-5 fw-bold num mt-1" :class="kpi.cls">{{ kpi.val }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ledger-card">
+        <div class="ledger-card-head d-flex justify-content-between align-items-center">
+          <span><i class="fa-solid fa-calendar-days me-2"></i>দৈনিক জার্ণাল (Daily Journal)</span>
+          <small class="text-secondary">যেকোনো তারিখে ক্লিক করে এডিট করুন</small>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>তারিখ</th>
+                <th class="text-end">MFS</th>
+                <th class="text-end">SIM</th>
+                <th class="text-end">কার্ড</th>
+                <th class="text-end">ক্যাশ</th>
+                <th class="text-end">মোট টাকা</th>
+                <th class="text-end">নিট ইনভেস্ট</th>
+                <th class="text-end">মোট লাভ</th>
+                <th class="text-end">দিনের লাভ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in journalRows" :key="row.date" style="cursor:pointer" @click="openDate(row.date)">
+                <td class="num fw-semibold">{{ row.date }}</td>
+                <td class="text-end num">{{ fmtMoney(row.mfsTotal) }}</td>
+                <td class="text-end num">{{ fmtMoney(row.simTotal) }}</td>
+                <td class="text-end num">{{ fmtMoney(row.cardsTotal) }}</td>
+                <td class="text-end num">{{ fmtMoney(row.cashInHand) }}</td>
+                <td class="text-end num fw-bold">{{ fmtMoney(row.totalAssets) }}</td>
+                <td class="text-end num">{{ fmtMoney(row.netInvest) }}</td>
+                <td class="text-end num fw-bold" :class="row.overallProfitLoss >= 0 ? 'text-profit' : 'text-loss'">{{ fmtSigned(row.overallProfitLoss) }}</td>
+                <td class="text-end num fw-bold" :class="row.dailyProfitLoss >= 0 ? 'text-profit' : 'text-loss'">{{ fmtSigned(row.dailyProfitLoss) }}</td>
+              </tr>
+              <tr v-if="!journalRows.length"><td colspan="9" class="text-center text-secondary py-4">কোনো হিসাব পাওয়া যায়নি</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CAPITAL IN / OUT -->
+    <section v-show="activeTab === 'capital'">
+      <div class="ledger-card p-3 mb-3">
+        <h6 class="fw-bold mb-3"><i class="fa-solid fa-arrow-right-arrow-left text-primary me-2"></i>ইনভেস্ট যোগ বা উত্তোলন / খরচ (Capital In / Out)</h6>
+        <form class="row g-2 align-items-end" @submit.prevent="addCapital">
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">তারিখ</label>
+            <input type="date" class="form-control form-control-sm num" v-model="capForm.date" required>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">ধরন (IN/OUT)</label>
+            <select class="form-select form-select-sm" v-model="capForm.direction">
+              <option value="IN">IN (ইনভেস্ট +)</option>
+              <option value="OUT">OUT (উত্তোলন / খরচ -)</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">টাকা (৳)</label>
+            <input type="number" min="1" step="any" class="form-control form-control-sm num fw-semibold" v-model.number="capForm.amount" placeholder="0" required>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">খাত (Type)</label>
+            <select class="form-select form-select-sm" v-model="capForm.type">
+              <option v-for="tp in capitalTypes" :key="tp" :value="tp">{{ tp }}</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">মাধ্যম</label>
+            <select class="form-select form-select-sm" v-model="capForm.channel">
+              <option v-for="ch in capitalChannels" :key="ch" :value="ch">{{ ch }}</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold" :disabled="saving">
+              <i class="fa-solid fa-plus me-1"></i>যোগ করুন
+            </button>
+          </div>
+          <div class="col-12">
+            <input type="text" class="form-control form-control-sm" v-model.trim="capForm.note" placeholder="নোট (যেমন: পরে ইনভেস্ট যোগ বা দোকান ভাড়া)">
+          </div>
+        </form>
+      </div>
+
+      <div class="ledger-card">
+        <div class="ledger-card-head d-flex justify-content-between">
+          <span>লেনদেন তালিকা ({{ db.capital.length }})</span>
+          <span class="num fw-bold">নিট ইনভেস্ট: {{ fmtMoney(totalCapIn - totalCapOut) }}</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr><th>ID</th><th>তারিখ</th><th>ধরন</th><th>খাত</th><th>মাধ্যম</th><th>নোট</th><th class="text-end">টাকা</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in db.capital" :key="c.txnId">
+                <td class="num text-secondary">{{ c.txnId }}</td>
+                <td class="num">{{ c.date }}</td>
+                <td><span class="badge" :class="c.direction === 'IN' ? 'text-bg-success' : 'text-bg-danger'">{{ c.direction }}</span></td>
+                <td>{{ c.type }}</td>
+                <td>{{ c.channel }}</td>
+                <td class="text-secondary">{{ c.note }}</td>
+                <td class="text-end num fw-bold" :class="c.direction === 'IN' ? 'text-profit' : 'text-loss'">
+                  {{ c.direction === 'IN' ? '+' : '-' }}{{ fmtMoney(c.amount) }}
+                </td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-link text-danger p-0" @click="deleteCapital(c.txnId)" title="Delete"><i class="fa-regular fa-trash-can"></i></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section v-show="activeTab === 'settings'">
+      <div class="ledger-card p-3 mb-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+          <div class="btn-group btn-group-sm">
+            <button v-for="cat in ['ALL','MFS','SIM','CARD']" :key="cat" class="btn" :class="settingsFilter === cat ? 'btn-dark' : 'btn-outline-secondary'" @click="settingsFilter = cat">
+              {{ cat }} ({{ countByCat(cat) }})
+            </button>
+          </div>
+          <div class="d-flex gap-2 flex-grow-1 justify-content-end">
+            <input type="search" class="form-control form-control-sm" style="max-width:220px" v-model.trim="settingsQuery" placeholder="নাম দিয়ে খুঁজুন...">
+            <button class="btn btn-sm btn-success text-nowrap" :disabled="saving" @click="saveSettings">
+              <i class="fa-solid fa-check me-1"></i>Save Settings
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ledger-card mb-3">
+        <div class="ledger-row" v-for="s in filteredSettings" :key="s.itemId">
+          <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" v-model="s.active">
+            </div>
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate">{{ s.displayName }} <span class="badge text-bg-light border ms-1">{{ s.category }}</span></div>
+              <small class="text-secondary">{{ s.note || s.itemId }}</small>
+            </div>
+          </div>
+          <div class="input-group input-group-sm" style="width:120px">
+            <span class="input-group-text">৳</span>
+            <input type="number" min="0" step="any" class="form-control text-end num" v-model.number="s.unitPrice">
+          </div>
+        </div>
+      </div>
+
+      <!-- Add New Item -->
+      <div class="ledger-card p-3 mb-3">
+        <h6 class="fw-bold mb-2"><i class="fa-solid fa-circle-plus me-1"></i>নতুন আইটেম / কার্ড যোগ করুন</h6>
+        <form class="row g-2 align-items-end" @submit.prevent="addSettingItem">
+          <div class="col-4 col-md-2">
+            <select class="form-select form-select-sm" v-model="newItem.category">
+              <option value="MFS">MFS</option><option value="SIM">SIM</option><option value="CARD">CARD</option>
+            </select>
+          </div>
+          <div class="col-8 col-md-4">
+            <input type="text" class="form-control form-control-sm" v-model.trim="newItem.displayName" placeholder="নাম (যেমন: GP ৫৯৳ মিনিট কার্ড)" required>
+          </div>
+          <div class="col-4 col-md-2">
+            <input type="number" min="1" step="any" class="form-control form-control-sm num" v-model.number="newItem.unitPrice" placeholder="দর" required>
+          </div>
+          <div class="col-8 col-md-2">
+            <input type="text" class="form-control form-control-sm" v-model.trim="newItem.note" placeholder="নোট">
+          </div>
+          <div class="col-12 col-md-2">
+            <button type="submit" class="btn btn-sm btn-outline-primary w-100">Add Item</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Daily PIN Update -->
+      <div class="ledger-card p-3">
+        <h6 class="fw-bold mb-2"><i class="fa-solid fa-key me-1"></i>দৈনিক পিন পরিবর্তন (App_PIN)</h6>
+        <form class="row g-2 align-items-center" @submit.prevent="updateAppPin">
+          <div class="col-7 col-sm-4">
+            <input type="password" inputmode="numeric" maxlength="8" class="form-control form-control-sm num" v-model.trim="newPin" placeholder="নতুন ৪-৮ সংখ্যার পিন" required>
+          </div>
+          <div class="col-5 col-sm-3">
+            <button type="submit" class="btn btn-sm btn-outline-dark w-100" :disabled="saving">Update PIN</button>
+          </div>
+          <div class="col-12 col-sm-5 small text-secondary">পিন দিনে একবার যাচাই হয় এবং Sheet-এর <code>Settings!I5:J5</code>-এ সংরক্ষিত থাকে।</div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Save Dock -->
+  <div class="mobile-save-dock d-md-none" v-if="activeTab === 'daily'">
+    <button class="btn btn-success w-100 fw-semibold" :disabled="saving" @click="saveClosing">
+      <i class="fa-solid me-2" :class="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+      {{ saving ? 'Saving...' : 'Save Daily Closing (' + fmtMoney(liveTotalAssets) + ')' }}
+    </button>
+  </div>
+  </template>
+
+  <!-- Connect Sheet Modal -->
+  <div class="modal fade" id="connectModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-link me-2 text-success"></i>Google Sheet Sync</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-secondary mb-2">স্থানীয়ভাবে টেস্ট করতে <strong>Local Demo</strong> চালু আছে। লাইভ Google Sheet-এ সেভ করতে আপনার Apps Script Web App URL দিন:</p>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Apps Script Web App URL</label>
+            <input type="url" class="form-control form-control-sm" v-model.trim="draftApiUrl" placeholder="https://script.google.com/macros/s/.../exec">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">PIN (ঐচ্ছিক)</label>
+            <input type="password" class="form-control form-control-sm" v-model.trim="draftPin" placeholder="যদি Apps Script-এ APP_PIN সেট করা থাকে">
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-success" @click="connectSheet" :disabled="!draftApiUrl || saving">Connect & Sync</button>
+            <button class="btn btn-sm btn-outline-secondary" @click="useLocalMode">Use Local Demo</button>
+            <button class="btn btn-sm btn-outline-danger ms-auto" @click="resetLocalDemo">Reset Demo Data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/@vueuse/shared@10.11.1/index.iife.min.js"></script>
+<script src="https://unpkg.com/@vueuse/core@10.11.1/index.iife.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="./app.js"></script>
+</body>
+</html>

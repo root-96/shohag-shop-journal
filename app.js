@@ -1,0 +1,575 @@
+(() => {
+  const { createApp, ref, reactive, computed, watch, onMounted } = Vue;
+  const { useStorage, useOnline, useClipboard } = VueUse;
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
+
+  const Toast = Swal.mixin({
+    toast: true,
+    position: 'top-end',
+    showConfirmButton: false,
+    timer: 2200,
+    timerProgressBar: true
+  });
+
+  // 1-to-1 mirror of Google Sheet Settings + 2 sample days
+  const SEED_DB = {
+    config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka', App_PIN: '1234' },
+    settings: [
+      { itemId: 'MFS_BKASH', category: 'MFS', displayName: 'বিকাশ (bKash)', unitPrice: 1, active: true, sortOrder: 1, note: 'BRAC Bank / bKash Ltd' },
+      { itemId: 'MFS_NAGAD', category: 'MFS', displayName: 'নগদ (Nagad)', unitPrice: 1, active: true, sortOrder: 2, note: 'Bangladesh Post Office' },
+      { itemId: 'MFS_ROCKET', category: 'MFS', displayName: 'রকেট (Rocket)', unitPrice: 1, active: true, sortOrder: 3, note: 'Dutch-Bangla Bank PLC' },
+      { itemId: 'MFS_UPAY', category: 'MFS', displayName: 'উপায় (upay)', unitPrice: 1, active: true, sortOrder: 4, note: 'UCB Fintech (UCB PLC)' },
+      { itemId: 'MFS_MCASH', category: 'MFS', displayName: 'এমক্যাশ (mCash)', unitPrice: 1, active: false, sortOrder: 5, note: 'Islami Bank Bangladesh PLC' },
+      { itemId: 'MFS_TAP', category: 'MFS', displayName: 'ট্যাপ (tap)', unitPrice: 1, active: false, sortOrder: 6, note: 'Trust Axiata Pay (Trust Bank)' },
+      { itemId: 'MFS_MYCASH', category: 'MFS', displayName: 'মাইক্যাশ (MYCash)', unitPrice: 1, active: false, sortOrder: 7, note: 'Mercantile Bank PLC' },
+      { itemId: 'MFS_FIRSTCASH', category: 'MFS', displayName: 'ফার্স্টক্যাশ (FirstCash / SureCash)', unitPrice: 1, active: false, sortOrder: 8, note: 'First Security Islami Bank PLC' },
+      { itemId: 'MFS_OKWALLET', category: 'MFS', displayName: 'ওকে ওয়ালেট (OK Wallet)', unitPrice: 1, active: false, sortOrder: 9, note: 'One Bank PLC' },
+      { itemId: 'MFS_TELECASH', category: 'MFS', displayName: 'টেলিক্যাশ (TeleCash)', unitPrice: 1, active: false, sortOrder: 10, note: 'Southeast Bank PLC' },
+      { itemId: 'MFS_RUPALICASH', category: 'MFS', displayName: 'রূপালী ক্যাশ (Rupali Cash)', unitPrice: 1, active: false, sortOrder: 11, note: 'Rupali Bank PLC' },
+      { itemId: 'MFS_ISLAMICWALLET', category: 'MFS', displayName: 'ইসলামিক ওয়ালেট (Islamic Wallet)', unitPrice: 1, active: false, sortOrder: 12, note: 'Al-Arafah Islami Bank PLC' },
+      { itemId: 'MFS_MEGHNAPAY', category: 'MFS', displayName: 'মেঘনা পে (Meghna Pay)', unitPrice: 1, active: false, sortOrder: 13, note: 'Meghna Bank PLC' },
+      { itemId: 'SIM_GP', category: 'SIM', displayName: 'GP (গ্রামীণফোন)', unitPrice: 1, active: true, sortOrder: 14, note: 'Grameenphone flexiload SIM' },
+      { itemId: 'SIM_ROBI', category: 'SIM', displayName: 'Robi (রবি)', unitPrice: 1, active: true, sortOrder: 15, note: 'Robi Axiata flexiload SIM' },
+      { itemId: 'SIM_AIRTEL', category: 'SIM', displayName: 'Airtel (এয়ারটেল)', unitPrice: 1, active: true, sortOrder: 16, note: 'Airtel (Robi Axiata) flexiload SIM' },
+      { itemId: 'SIM_BL', category: 'SIM', displayName: 'BL (বাংলালিংক)', unitPrice: 1, active: true, sortOrder: 17, note: 'Banglalink flexiload SIM' },
+      { itemId: 'SIM_TELETALK', category: 'SIM', displayName: 'Teletalk (টেলিটক)', unitPrice: 1, active: true, sortOrder: 18, note: 'Teletalk Bangladesh flexiload SIM' },
+      { itemId: 'SIM_SKITTO', category: 'SIM', displayName: 'Skitto (স্কিটো)', unitPrice: 1, active: false, sortOrder: 19, note: 'GP digital SIM (if tracked separately)' },
+      { itemId: 'CARD_GP_19', category: 'CARD', displayName: 'GP ১৯৳ মিনিট কার্ড', unitPrice: 19, active: false, sortOrder: 20, note: '~25 Min, 1 Day' },
+      { itemId: 'CARD_GP_29', category: 'CARD', displayName: 'GP ২৯৳ মিনিট কার্ড', unitPrice: 29, active: true, sortOrder: 21, note: '~40-45 Min, 1-2 Days' },
+      { itemId: 'CARD_GP_39', category: 'CARD', displayName: 'GP ৩৯৳ মিনিট কার্ড', unitPrice: 39, active: true, sortOrder: 22, note: '~60 Min, 1-3 Days' },
+      { itemId: 'CARD_GP_49', category: 'CARD', displayName: 'GP ৪৯৳ মিনিট কার্ড', unitPrice: 49, active: false, sortOrder: 23, note: '~68-75 Min, 2-3 Days' },
+      { itemId: 'CARD_GP_69', category: 'CARD', displayName: 'GP ৬৯৳ মিনিট কার্ড', unitPrice: 69, active: false, sortOrder: 24, note: '~90-100 Min, 3-7 Days' },
+      { itemId: 'CARD_GP_99', category: 'CARD', displayName: 'GP ৯৯৳ মিনিট কার্ড', unitPrice: 99, active: false, sortOrder: 25, note: '~130-145 Min, 7 Days' },
+      { itemId: 'CARD_AIRTEL_19', category: 'CARD', displayName: 'Airtel ১৯৳ মিনিট কার্ড', unitPrice: 19, active: true, sortOrder: 26, note: '~20-25 Min, 1 Day' },
+      { itemId: 'CARD_AIRTEL_29', category: 'CARD', displayName: 'Airtel ২৯৳ মিনিট কার্ড', unitPrice: 29, active: true, sortOrder: 27, note: '~35-44 Min, 1-2 Days' },
+      { itemId: 'CARD_AIRTEL_39', category: 'CARD', displayName: 'Airtel ৩৯৳ মিনিট কার্ড', unitPrice: 39, active: false, sortOrder: 28, note: '~50-55 Min, 2-3 Days' },
+      { itemId: 'CARD_AIRTEL_49', category: 'CARD', displayName: 'Airtel ৪৯৳ মিনিট কার্ড', unitPrice: 49, active: false, sortOrder: 29, note: '~55-70 Min, 2-3 Days' },
+      { itemId: 'CARD_AIRTEL_69', category: 'CARD', displayName: 'Airtel ৬৯৳ মিনিট কার্ড', unitPrice: 69, active: false, sortOrder: 30, note: '~80-105 Min, 3-5 Days' },
+      { itemId: 'CARD_ROBI_19', category: 'CARD', displayName: 'Robi ১৯৳ মিনিট কার্ড', unitPrice: 19, active: false, sortOrder: 31, note: '~20-25 Min, 1 Day' },
+      { itemId: 'CARD_ROBI_29', category: 'CARD', displayName: 'Robi ২৯৳ মিনিট কার্ড', unitPrice: 29, active: false, sortOrder: 32, note: '~35-44 Min, 1-2 Days' },
+      { itemId: 'CARD_ROBI_39', category: 'CARD', displayName: 'Robi ৩৯৳ মিনিট কার্ড', unitPrice: 39, active: false, sortOrder: 33, note: '~50-55 Min, 2-3 Days' },
+      { itemId: 'CARD_ROBI_49', category: 'CARD', displayName: 'Robi ৪৯৳ মিনিট কার্ড', unitPrice: 49, active: false, sortOrder: 34, note: '~55-70 Min, 2-3 Days' },
+      { itemId: 'CARD_ROBI_69', category: 'CARD', displayName: 'Robi ৬৯৳ মিনিট কার্ড', unitPrice: 69, active: false, sortOrder: 35, note: '~80-105 Min, 3-5 Days' },
+      { itemId: 'CARD_BL_9', category: 'CARD', displayName: 'BL ৯৳ মিনিট কার্ড', unitPrice: 9, active: false, sortOrder: 36, note: '14 Min, 24 Hours' },
+      { itemId: 'CARD_BL_14', category: 'CARD', displayName: 'BL ১৪৳ মিনিট কার্ড', unitPrice: 14, active: false, sortOrder: 37, note: '20 Min, 24 Hours' },
+      { itemId: 'CARD_BL_19', category: 'CARD', displayName: 'BL ১৯৳ মিনিট কার্ড', unitPrice: 19, active: false, sortOrder: 38, note: '25 Min, 24 Hours' },
+      { itemId: 'CARD_BL_29', category: 'CARD', displayName: 'BL ২৯৳ মিনিট কার্ড', unitPrice: 29, active: false, sortOrder: 39, note: '40-45 Min, 1-2 Days' },
+      { itemId: 'CARD_BL_39', category: 'CARD', displayName: 'BL ৩৯৳ মিনিট কার্ড', unitPrice: 39, active: false, sortOrder: 40, note: '55-60 Min, 3 Days' },
+      { itemId: 'CARD_BL_49', category: 'CARD', displayName: 'BL ৪৯৳ মিনিট কার্ড', unitPrice: 49, active: false, sortOrder: 41, note: '75 Min, 5 Days' },
+      { itemId: 'CARD_BL_99', category: 'CARD', displayName: 'BL ৯৯৳ মিনিট কার্ড', unitPrice: 99, active: false, sortOrder: 42, note: '100 Min, 7 Days' },
+      { itemId: 'CARD_TELETALK_15', category: 'CARD', displayName: 'Teletalk ১৫৳ মিনিট কার্ড/প্যাক', unitPrice: 15, active: false, sortOrder: 43, note: '23 Min, 3 Days (*111*7*1#)' },
+      { itemId: 'CARD_TELETALK_34', category: 'CARD', displayName: 'Teletalk ৩৪৳ মিনিট কার্ড/প্যাক', unitPrice: 34, active: false, sortOrder: 44, note: '53 Min, 3 Days (*111*7*2#)' },
+      { itemId: 'CARD_TELETALK_49', category: 'CARD', displayName: 'Teletalk ৪৯৳ মিনিট কার্ড/প্যাক', unitPrice: 49, active: false, sortOrder: 45, note: '75 Min, 5 Days (*111*7*4#)' },
+      { itemId: 'CARD_TELETALK_69', category: 'CARD', displayName: 'Teletalk ৬৯৳ মিনিট কার্ড/প্যাক', unitPrice: 69, active: false, sortOrder: 46, note: '108 Min, 7 Days (*111*7*5#)' },
+      { itemId: 'CARD_TELETALK_74', category: 'CARD', displayName: 'Teletalk ৭৪৳ মিনিট কার্ড/প্যাক', unitPrice: 74, active: false, sortOrder: 47, note: '116 Min, 10 Days (*111*7*6#)' },
+      { itemId: 'CARD_TELETALK_91', category: 'CARD', displayName: 'Teletalk ৯১৳ মিনিট কার্ড/প্যাক', unitPrice: 91, active: false, sortOrder: 48, note: '143 Min, 7 Days (*111*7*3#)' }
+    ],
+    capital: [
+      { txnId: 'CAP-003', date: '2026-12-06', direction: 'OUT', amount: 500, type: 'Shop Expense', channel: 'Cash', note: 'দোকান খরচ (Sample)', createdAt: '2026-12-06 16:30:00' },
+      { txnId: 'CAP-002', date: '2026-12-06', direction: 'IN', amount: 20000, type: 'Added Invest', channel: 'bKash', note: 'পরে ইনভেস্ট যোগ (Sample)', createdAt: '2026-12-06 11:00:00' },
+      { txnId: 'CAP-001', date: '2026-12-05', direction: 'IN', amount: 100000, type: 'Initial Invest', channel: 'Cash', note: 'শুরুর ক্যাশ ইনভেস্ট (Sample)', createdAt: '2026-12-05 09:00:00' }
+    ],
+    details: [
+      { entryId: '2026-12-05_MFS_BKASH', date: '2026-12-05', category: 'MFS', itemId: 'MFS_BKASH', itemName: 'বিকাশ (bKash)', qty: 1, unitRate: 25500, lineTotal: 25500 },
+      { entryId: '2026-12-05_MFS_NAGAD', date: '2026-12-05', category: 'MFS', itemId: 'MFS_NAGAD', itemName: 'নগদ (Nagad)', qty: 1, unitRate: 18200, lineTotal: 18200 },
+      { entryId: '2026-12-05_MFS_ROCKET', date: '2026-12-05', category: 'MFS', itemId: 'MFS_ROCKET', itemName: 'রকেট (Rocket)', qty: 1, unitRate: 9400, lineTotal: 9400 },
+      { entryId: '2026-12-05_MFS_UPAY', date: '2026-12-05', category: 'MFS', itemId: 'MFS_UPAY', itemName: 'উপায় (upay)', qty: 1, unitRate: 3500, lineTotal: 3500 },
+      { entryId: '2026-12-05_SIM_GP', date: '2026-12-05', category: 'SIM', itemId: 'SIM_GP', itemName: 'GP (গ্রামীণফোন)', qty: 1, unitRate: 8500, lineTotal: 8500 },
+      { entryId: '2026-12-05_SIM_ROBI', date: '2026-12-05', category: 'SIM', itemId: 'SIM_ROBI', itemName: 'Robi (রবি)', qty: 1, unitRate: 4200, lineTotal: 4200 },
+      { entryId: '2026-12-05_SIM_AIRTEL', date: '2026-12-05', category: 'SIM', itemId: 'SIM_AIRTEL', itemName: 'Airtel (এয়ারটেল)', qty: 1, unitRate: 3800, lineTotal: 3800 },
+      { entryId: '2026-12-05_SIM_BL', date: '2026-12-05', category: 'SIM', itemId: 'SIM_BL', itemName: 'BL (বাংলালিংক)', qty: 1, unitRate: 4600, lineTotal: 4600 },
+      { entryId: '2026-12-05_SIM_TELETALK', date: '2026-12-05', category: 'SIM', itemId: 'SIM_TELETALK', itemName: 'Teletalk (টেলিটক)', qty: 1, unitRate: 1200, lineTotal: 1200 },
+      { entryId: '2026-12-05_CARD_GP_29', date: '2026-12-05', category: 'CARD', itemId: 'CARD_GP_29', itemName: 'GP ২৯৳ মিনিট কার্ড', qty: 10, unitRate: 29, lineTotal: 290 },
+      { entryId: '2026-12-05_CARD_GP_39', date: '2026-12-05', category: 'CARD', itemId: 'CARD_GP_39', itemName: 'GP ৩৯৳ মিনিট কার্ড', qty: 10, unitRate: 39, lineTotal: 390 },
+      { entryId: '2026-12-05_CARD_AIRTEL_19', date: '2026-12-05', category: 'CARD', itemId: 'CARD_AIRTEL_19', itemName: 'Airtel ১৯৳ মিনিট কার্ড', qty: 10, unitRate: 19, lineTotal: 190 },
+      { entryId: '2026-12-05_CARD_AIRTEL_29', date: '2026-12-05', category: 'CARD', itemId: 'CARD_AIRTEL_29', itemName: 'Airtel ২৯৳ মিনিট কার্ড', qty: 10, unitRate: 29, lineTotal: 290 },
+      { entryId: '2026-12-06_MFS_BKASH', date: '2026-12-06', category: 'MFS', itemId: 'MFS_BKASH', itemName: 'বিকাশ (bKash)', qty: 1, unitRate: 41200, lineTotal: 41200 },
+      { entryId: '2026-12-06_MFS_NAGAD', date: '2026-12-06', category: 'MFS', itemId: 'MFS_NAGAD', itemName: 'নগদ (Nagad)', qty: 1, unitRate: 21400, lineTotal: 21400 },
+      { entryId: '2026-12-06_MFS_ROCKET', date: '2026-12-06', category: 'MFS', itemId: 'MFS_ROCKET', itemName: 'রকেট (Rocket)', qty: 1, unitRate: 10800, lineTotal: 10800 },
+      { entryId: '2026-12-06_MFS_UPAY', date: '2026-12-06', category: 'MFS', itemId: 'MFS_UPAY', itemName: 'উপায় (upay)', qty: 1, unitRate: 4100, lineTotal: 4100 },
+      { entryId: '2026-12-06_SIM_GP', date: '2026-12-06', category: 'SIM', itemId: 'SIM_GP', itemName: 'GP (গ্রামীণফোন)', qty: 1, unitRate: 7900, lineTotal: 7900 },
+      { entryId: '2026-12-06_SIM_ROBI', date: '2026-12-06', category: 'SIM', itemId: 'SIM_ROBI', itemName: 'Robi (রবি)', qty: 1, unitRate: 4600, lineTotal: 4600 },
+      { entryId: '2026-12-06_SIM_AIRTEL', date: '2026-12-06', category: 'SIM', itemId: 'SIM_AIRTEL', itemName: 'Airtel (এয়ারটেল)', qty: 1, unitRate: 3400, lineTotal: 3400 },
+      { entryId: '2026-12-06_SIM_BL', date: '2026-12-06', category: 'SIM', itemId: 'SIM_BL', itemName: 'BL (বাংলালিংক)', qty: 1, unitRate: 4200, lineTotal: 4200 },
+      { entryId: '2026-12-06_SIM_TELETALK', date: '2026-12-06', category: 'SIM', itemId: 'SIM_TELETALK', itemName: 'Teletalk (টেলিটক)', qty: 1, unitRate: 1100, lineTotal: 1100 },
+      { entryId: '2026-12-06_CARD_GP_29', date: '2026-12-06', category: 'CARD', itemId: 'CARD_GP_29', itemName: 'GP ২৯৳ মিনিট কার্ড', qty: 7, unitRate: 29, lineTotal: 203 },
+      { entryId: '2026-12-06_CARD_GP_39', date: '2026-12-06', category: 'CARD', itemId: 'CARD_GP_39', itemName: 'GP ৩৯৳ মিনিট কার্ড', qty: 8, unitRate: 39, lineTotal: 312 },
+      { entryId: '2026-12-06_CARD_AIRTEL_19', date: '2026-12-06', category: 'CARD', itemId: 'CARD_AIRTEL_19', itemName: 'Airtel ১৯৳ মিনিট কার্ড', qty: 6, unitRate: 19, lineTotal: 114 },
+      { entryId: '2026-12-06_CARD_AIRTEL_29', date: '2026-12-06', category: 'CARD', itemId: 'CARD_AIRTEL_29', itemName: 'Airtel ২৯৳ মিনিট কার্ড', qty: 8, unitRate: 29, lineTotal: 232 }
+    ],
+    journal: [
+      { date: '2026-12-06', cashInHand: 21859, notes: 'Day 2 sample closing (+20k invest, -500 expense)', updatedAt: '2026-12-06 21:30:00' },
+      { date: '2026-12-05', cashInHand: 20790, notes: 'Day 1 sample closing', updatedAt: '2026-12-05 22:00:00' }
+    ]
+  };
+
+  const BRAND_COLORS = {
+    BKASH: '#E2136E', NAGAD: '#F26522', ROCKET: '#8C3494', UPAY: '#0072BC',
+    GP: '#0078CF', SKITTO: '#0284C7', ROBI: '#E11D48', AIRTEL: '#DC2626',
+    BL: '#F59E0B', TELETALK: '#16A34A'
+  };
+
+  createApp({
+    setup() {
+      const isOnline = useOnline();
+      const { copy } = useClipboard();
+      const apiUrl = useStorage('ssj_api_url_v2', DEFAULT_API_URL);
+      const appPin = useStorage('ssj_app_pin', '');
+      const pinVerifiedDate = useStorage('ssj_pin_verified_date', '');
+      const verifiedPin = useStorage('ssj_verified_pin', '');
+      const localDb = useStorage('ssj_local_db_v1', clone(SEED_DB));
+
+      const isGasHosted = Boolean(window.google && window.google.script && window.google.script.run);
+      const db = reactive(clone(localDb.value));
+      const saving = ref(false);
+      const activeTab = ref('daily');
+      const selectedDate = ref(dayjs().format('YYYY-MM-DD'));
+      const pinInput = ref('');
+      const pinError = ref('');
+      const pinChecking = ref(false);
+      const newPin = ref('');
+      const isUnlocked = computed(() => pinVerifiedDate.value === dayjs().format('YYYY-MM-DD') && Boolean(verifiedPin.value));
+
+      const formBalances = reactive({});
+      const formCardQty = reactive({});
+      const formCash = ref(0);
+      const formNotes = ref('');
+
+      const capForm = reactive({
+        date: dayjs().format('YYYY-MM-DD'),
+        direction: 'IN',
+        amount: null,
+        type: 'Added Invest',
+        channel: 'Cash',
+        note: ''
+      });
+
+      const settingsFilter = ref('ALL');
+      const settingsQuery = ref('');
+      const newItem = reactive({ category: 'CARD', displayName: '', unitPrice: null, note: '' });
+      const draftApiUrl = ref(apiUrl.value);
+      const draftPin = ref(appPin.value);
+
+      const tabs = [
+        { id: 'daily', label: 'দৈনিক হিসাব', icon: 'fa-solid fa-pen-to-square' },
+        { id: 'history', label: 'রিপোর্ট', icon: 'fa-solid fa-chart-line' },
+        { id: 'capital', label: 'ইনভেস্ট / খরচ', icon: 'fa-solid fa-coins' },
+        { id: 'settings', label: 'সেটিংস', icon: 'fa-solid fa-sliders' }
+      ];
+      const capitalTypes = ['Initial Invest', 'Added Invest', 'Owner Withdraw', 'Shop Expense'];
+      const capitalChannels = ['Cash', 'bKash', 'Nagad', 'Rocket', 'upay', 'mCash', 'tap', 'Bank', 'Other MFS'];
+
+      const shopName = computed(() => (db.config && db.config.Shop_Name) || 'Shohag Shop');
+      const modeLabel = computed(() => isGasHosted ? 'Apps Script' : (apiUrl.value ? 'Google Sheet' : 'Local Demo'));
+
+      const activeByCategory = (cat) =>
+        db.settings.filter((s) => s.category === cat && s.active).sort((a, b) => a.sortOrder - b.sortOrder);
+
+      const brandColor = (itemId) => {
+        const key = Object.keys(BRAND_COLORS).find((k) => itemId.includes(k));
+        return key ? BRAND_COLORS[key] : '#0F766E';
+      };
+
+      const fmtMoney = (v) => '৳' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const fmtSigned = (v) => (Number(v || 0) >= 0 ? '+' : '-') + fmtMoney(Math.abs(Number(v || 0)));
+
+      // Recompute journal rows dynamically from details + capital (guarantees identical math locally & offline)
+      const journalRows = computed(() => {
+        const asc = [...db.journal].sort((a, b) => a.date.localeCompare(b.date));
+        let prevOverall = 0;
+        const computedAsc = asc.map((j, idx) => {
+          const dayItems = db.details.filter((d) => d.date === j.date);
+          const sumCat = (c) => dayItems.filter((d) => d.category === c).reduce((s, d) => s + Number(d.lineTotal || 0), 0);
+          const mfsTotal = dayItems.length ? sumCat('MFS') : Number(j.mfsTotal || 0);
+          const simTotal = dayItems.length ? sumCat('SIM') : Number(j.simTotal || 0);
+          const cardsTotal = dayItems.length ? sumCat('CARD') : Number(j.cardsTotal || 0);
+          const cashInHand = Number(j.cashInHand || 0);
+          const totalAssets = mfsTotal + simTotal + cardsTotal + cashInHand;
+
+          const totalIn = db.capital.filter((c) => c.date <= j.date && c.direction === 'IN').reduce((s, c) => s + Number(c.amount || 0), 0);
+          const totalOut = db.capital.filter((c) => c.date <= j.date && c.direction === 'OUT').reduce((s, c) => s + Number(c.amount || 0), 0);
+          const netInvest = totalIn - totalOut;
+          const overallProfitLoss = totalAssets - netInvest;
+          const dailyProfitLoss = idx === 0 ? overallProfitLoss : overallProfitLoss - prevOverall;
+          prevOverall = overallProfitLoss;
+
+          return {
+            ...j,
+            mfsTotal, simTotal, cardsTotal, cashInHand,
+            totalAssets, totalIn, totalOut, netInvest,
+            overallProfitLoss, dailyProfitLoss
+          };
+        });
+        return computedAsc.reverse();
+      });
+
+      const isSavedDay = computed(() => db.journal.some((j) => j.date === selectedDate.value));
+
+      const liveMfsTotal = computed(() =>
+        activeByCategory('MFS').reduce((sum, it) => sum + (Number(formBalances[it.itemId]) || 0), 0)
+      );
+      const liveSimTotal = computed(() =>
+        activeByCategory('SIM').reduce((sum, it) => sum + (Number(formBalances[it.itemId]) || 0), 0)
+      );
+      const liveCardsTotal = computed(() =>
+        activeByCategory('CARD').reduce((sum, it) => sum + (Number(formCardQty[it.itemId]) || 0) * Number(it.unitPrice || 0), 0)
+      );
+      const liveTotalAssets = computed(() => liveMfsTotal.value + liveSimTotal.value + liveCardsTotal.value + (Number(formCash.value) || 0));
+
+      const liveNetInvest = computed(() => {
+        const upTo = db.capital.filter((c) => c.date <= selectedDate.value);
+        const totalIn = upTo.filter((c) => c.direction === 'IN').reduce((s, c) => s + Number(c.amount || 0), 0);
+        const totalOut = upTo.filter((c) => c.direction === 'OUT').reduce((s, c) => s + Number(c.amount || 0), 0);
+        return totalIn - totalOut;
+      });
+      const liveOverallPL = computed(() => liveTotalAssets.value - liveNetInvest.value);
+      const liveDailyPL = computed(() => {
+        const prev = journalRows.value.find((r) => r.date < selectedDate.value);
+        return prev ? liveOverallPL.value - prev.overallProfitLoss : liveOverallPL.value;
+      });
+
+      const totalCapIn = computed(() => db.capital.filter((c) => c.direction === 'IN').reduce((s, c) => s + Number(c.amount || 0), 0));
+      const totalCapOut = computed(() => db.capital.filter((c) => c.direction === 'OUT').reduce((s, c) => s + Number(c.amount || 0), 0));
+
+      const summaryKpis = computed(() => {
+        const latest = journalRows.value[0];
+        return [
+          { label: 'মোট ইনভেস্ট (Total In)', val: fmtMoney(totalCapIn.value), cls: '' },
+          { label: 'উত্তোলন ও খরচ (Total Out)', val: fmtMoney(totalCapOut.value), cls: '' },
+          { label: 'সর্বশেষ মোট টাকা', val: fmtMoney(latest ? latest.totalAssets : 0), cls: '' },
+          { label: 'সর্বশেষ মোট লাভ/ক্ষতি', val: fmtSigned(latest ? latest.overallProfitLoss : 0), cls: (!latest || latest.overallProfitLoss >= 0) ? 'text-profit' : 'text-loss' }
+        ];
+      });
+
+      const filteredSettings = computed(() => {
+        const q = settingsQuery.value.toLowerCase();
+        return db.settings.filter((s) =>
+          (settingsFilter.value === 'ALL' || s.category === settingsFilter.value) &&
+          (!q || s.displayName.toLowerCase().includes(q) || s.itemId.toLowerCase().includes(q) || (s.note || '').toLowerCase().includes(q))
+        );
+      });
+      const countByCat = (cat) => cat === 'ALL' ? db.settings.length : db.settings.filter((s) => s.category === cat).length;
+
+      function loadDateIntoForm(dateStr) {
+        Object.keys(formBalances).forEach((k) => delete formBalances[k]);
+        Object.keys(formCardQty).forEach((k) => delete formCardQty[k]);
+        const dayDetails = db.details.filter((d) => d.date === dateStr);
+        for (const it of db.settings) {
+          const found = dayDetails.find((d) => d.itemId === it.itemId);
+          if (it.category === 'CARD') formCardQty[it.itemId] = found ? Number(found.qty) : 0;
+          else formBalances[it.itemId] = found ? Number(found.unitRate) : 0;
+        }
+        const j = db.journal.find((r) => r.date === dateStr);
+        formCash.value = j ? Number(j.cashInHand || 0) : 0;
+        formNotes.value = j ? (j.notes || '') : '';
+      }
+
+      watch(selectedDate, (d) => loadDateIntoForm(d));
+
+      function applyServerData(data) {
+        db.config = data.config || db.config;
+        db.settings = data.settings || [];
+        db.capital = data.capital || [];
+        db.details = data.details || [];
+        db.journal = data.journal || [];
+        loadDateIntoForm(selectedDate.value);
+      }
+
+      function persistLocal() {
+        localDb.value = clone({ config: db.config, settings: db.settings, capital: db.capital, details: db.details, journal: db.journal });
+      }
+
+      async function callBackend(action, payload = {}, pinOverride = null) {
+        const pinToSend = pinOverride !== null ? pinOverride : (verifiedPin.value || appPin.value || '');
+        try {
+          if (isGasHosted) {
+            const fnMap = { bootstrap: 'apiBootstrap', verifyPin: 'apiVerifyPin', saveClosing: 'apiSaveClosing', addCapital: 'apiAddCapital', deleteCapital: 'apiDeleteCapital', saveSettings: 'apiSaveSettings' };
+            return await new Promise((resolve, reject) => {
+              const runner = google.script.run.withSuccessHandler((res) => res && res.ok ? resolve(res.data ?? res) : reject(new Error(res?.error || 'Apps Script error'))).withFailureHandler(reject);
+              runner[fnMap[action]]((action === 'bootstrap' || action === 'verifyPin') ? pinToSend : { ...payload, pin: pinToSend });
+            });
+          }
+          if (apiUrl.value) {
+            const res = (action === 'bootstrap' || action === 'verifyPin')
+              ? await fetch(`${apiUrl.value}?action=${action}&pin=${encodeURIComponent(pinToSend)}`)
+              : await fetch(apiUrl.value, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, pin: pinToSend, payload }) });
+            const json = await res.json();
+            if (!json.ok) throw new Error(json.error || 'Request failed');
+            return json.data ?? json;
+          }
+          return null;
+        } catch (err) {
+          if (String(err.message || err).toLowerCase().includes('invalid pin')) {
+            pinVerifiedDate.value = '';
+            verifiedPin.value = '';
+          }
+          throw err;
+        }
+      }
+
+      async function unlockWithPin() {
+        const code = String(pinInput.value || '').trim();
+        if (!code) {
+          pinError.value = 'পিন লিখুন';
+          return;
+        }
+        pinError.value = '';
+        pinChecking.value = true;
+        try {
+          if (isGasHosted || apiUrl.value) {
+            const data = await callBackend('bootstrap', {}, code);
+            if (data) applyServerData(data);
+          } else {
+            const expected = String((db.config && db.config.App_PIN) || '1234').trim();
+            if (code !== expected) throw new Error('ভুল পিন — আবার চেষ্টা করুন');
+          }
+          pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
+          verifiedPin.value = code;
+          appPin.value = code;
+          pinInput.value = '';
+          Toast.fire({ icon: 'success', title: 'আজকের জন্য আনলক হয়েছে' });
+        } catch (err) {
+          pinError.value = err.message || 'ভুল পিন — আবার চেষ্টা করুন';
+        } finally {
+          pinChecking.value = false;
+        }
+      }
+
+      function lockNow() {
+        pinVerifiedDate.value = '';
+        verifiedPin.value = '';
+        pinInput.value = '';
+        pinError.value = '';
+      }
+
+      async function updateAppPin() {
+        const pinStr = String(newPin.value || '').trim();
+        if (!/^\d{4,8}$/.test(pinStr)) {
+          return Swal.fire('Invalid PIN', '৪ থেকে ৮ সংখ্যার পিন দিন (যেমন: 4567)', 'warning');
+        }
+        saving.value = true;
+        try {
+          const remote = await callBackend('saveSettings', { appPin: pinStr });
+          if (remote) applyServerData(remote);
+          else {
+            db.config = { ...(db.config || {}), App_PIN: pinStr };
+            persistLocal();
+          }
+          verifiedPin.value = pinStr;
+          appPin.value = pinStr;
+          pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
+          newPin.value = '';
+          Toast.fire({ icon: 'success', title: 'নতুন পিন সেভ হয়েছে' });
+        } catch (err) {
+          Swal.fire('Error', err.message || String(err), 'error');
+        } finally {
+          saving.value = false;
+        }
+      }
+
+      async function saveClosing() {
+        saving.value = true;
+        try {
+          const date = selectedDate.value;
+          const items = [
+            ...activeByCategory('MFS').map((it) => ({ itemId: it.itemId, category: 'MFS', itemName: it.displayName, qty: 1, unitRate: Number(formBalances[it.itemId]) || 0 })),
+            ...activeByCategory('SIM').map((it) => ({ itemId: it.itemId, category: 'SIM', itemName: it.displayName, qty: 1, unitRate: Number(formBalances[it.itemId]) || 0 })),
+            ...activeByCategory('CARD').map((it) => ({ itemId: it.itemId, category: 'CARD', itemName: it.displayName, qty: Number(formCardQty[it.itemId]) || 0, unitRate: Number(it.unitPrice) || 0 }))
+          ];
+          const payload = { date, cashInHand: Number(formCash.value) || 0, notes: formNotes.value, items };
+
+          const remote = await callBackend('saveClosing', payload);
+          if (remote) applyServerData(remote);
+          else {
+            for (const it of items) {
+              const entryId = `${date}_${it.itemId}`;
+              const row = { entryId, date, ...it, lineTotal: it.qty * it.unitRate };
+              const idx = db.details.findIndex((d) => d.entryId === entryId);
+              if (idx >= 0) db.details[idx] = row;
+              else db.details.push(row);
+            }
+            const jIdx = db.journal.findIndex((r) => r.date === date);
+            const jRow = { date, cashInHand: payload.cashInHand, notes: payload.notes, updatedAt: dayjs().format('YYYY-MM-DD HH:mm:ss') };
+            if (jIdx >= 0) db.journal[jIdx] = jRow;
+            else db.journal.unshift(jRow);
+            persistLocal();
+          }
+          Toast.fire({ icon: 'success', title: `${date} হিসাব সেভ হয়েছে` });
+        } catch (err) {
+          Swal.fire('Error', err.message || String(err), 'error');
+        } finally {
+          saving.value = false;
+        }
+      }
+
+      async function addCapital() {
+        if (!capForm.amount || capForm.amount <= 0) return;
+        saving.value = true;
+        try {
+          const remote = await callBackend('addCapital', { ...capForm });
+          if (remote) applyServerData(remote);
+          else {
+            const nextNum = db.capital.reduce((m, c) => Math.max(m, parseInt((c.txnId.match(/\d+/) || [0])[0], 10)), 0) + 1;
+            db.capital.unshift({
+              txnId: 'CAP-' + String(nextNum).padStart(3, '0'),
+              date: capForm.date, direction: capForm.direction, amount: Number(capForm.amount),
+              type: capForm.type, channel: capForm.channel, note: capForm.note,
+              createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss')
+            });
+            persistLocal();
+          }
+          capForm.amount = null;
+          capForm.note = '';
+          Toast.fire({ icon: 'success', title: 'লেনদেন যোগ হয়েছে' });
+        } catch (err) {
+          Swal.fire('Error', err.message || String(err), 'error');
+        } finally {
+          saving.value = false;
+        }
+      }
+
+      async function deleteCapital(txnId) {
+        const res = await Swal.fire({ title: `${txnId} মুছবেন?`, icon: 'warning', showCancelButton: true, confirmButtonText: 'হ্যাঁ, মুছুন' });
+        if (!res.isConfirmed) return;
+        saving.value = true;
+        try {
+          const remote = await callBackend('deleteCapital', { txnId });
+          if (remote) applyServerData(remote);
+          else {
+            db.capital = db.capital.filter((c) => c.txnId !== txnId);
+            persistLocal();
+          }
+          Toast.fire({ icon: 'success', title: 'মুছে ফেলা হয়েছে' });
+        } catch (err) {
+          Swal.fire('Error', err.message || String(err), 'error');
+        } finally {
+          saving.value = false;
+        }
+      }
+
+      async function saveSettings() {
+        saving.value = true;
+        try {
+          const remote = await callBackend('saveSettings', { items: db.settings });
+          if (remote) applyServerData(remote);
+          else persistLocal();
+          Toast.fire({ icon: 'success', title: 'সেটিংস সেভ হয়েছে' });
+        } catch (err) {
+          Swal.fire('Error', err.message || String(err), 'error');
+        } finally {
+          saving.value = false;
+        }
+      }
+
+      function addSettingItem() {
+        if (!newItem.displayName || !newItem.unitPrice) return;
+        const slug = newItem.displayName.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toUpperCase() || Date.now();
+        db.settings.push({
+          itemId: `${newItem.category}_${slug}`.slice(0, 28),
+          category: newItem.category,
+          displayName: newItem.displayName,
+          unitPrice: Number(newItem.unitPrice),
+          active: true,
+          sortOrder: db.settings.length + 1,
+          note: newItem.note
+        });
+        newItem.displayName = ''; newItem.unitPrice = null; newItem.note = '';
+        saveSettings();
+      }
+
+      function copyPreviousDay() {
+        const prev = journalRows.value.find((r) => r.date < selectedDate.value);
+        if (!prev) return Toast.fire({ icon: 'info', title: 'আগের কোনো দিনের হিসাব নেই' });
+        loadDateIntoForm(prev.date);
+        Toast.fire({ icon: 'success', title: `${prev.date} থেকে ব্যালেন্স কপি হয়েছে` });
+      }
+
+      async function copyWhatsAppSummary() {
+        const lines = [
+          `*${shopName.value}* — ${selectedDate.value}`,
+          `MFS: ${fmtMoney(liveMfsTotal.value)}`,
+          `SIM: ${fmtMoney(liveSimTotal.value)}`,
+          `Cards: ${fmtMoney(liveCardsTotal.value)}`,
+          `Cash: ${fmtMoney(formCash.value)}`,
+          `*Total Assets:* ${fmtMoney(liveTotalAssets.value)}`,
+          `Net Invest: ${fmtMoney(liveNetInvest.value)}`,
+          `Overall P/L: ${fmtSigned(liveOverallPL.value)}`,
+          `Day P/L: ${fmtSigned(liveDailyPL.value)}`
+        ].join('\n');
+        await copy(lines);
+        Toast.fire({ icon: 'success', title: 'Summary copied!' });
+      }
+
+      async function connectSheet() {
+        saving.value = true;
+        try {
+          apiUrl.value = draftApiUrl.value;
+          const pinToTry = String(draftPin.value || verifiedPin.value || '').trim();
+          if (pinToTry) {
+            const data = await callBackend('bootstrap', {}, pinToTry);
+            applyServerData(data);
+            verifiedPin.value = pinToTry;
+            appPin.value = pinToTry;
+            pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
+            Toast.fire({ icon: 'success', title: 'Google Sheet synced!' });
+          } else {
+            lockNow();
+            Toast.fire({ icon: 'info', title: 'Sheet connected — unlock with PIN' });
+          }
+          bootstrap.Modal.getInstance(document.getElementById('connectModal'))?.hide();
+        } catch (err) {
+          Swal.fire('Sync Failed', err.message || String(err), 'error');
+        } finally {
+          saving.value = false;
+        }
+      }
+
+      function useLocalMode() {
+        apiUrl.value = '';
+        draftApiUrl.value = DEFAULT_API_URL;
+        applyServerData(clone(localDb.value));
+        bootstrap.Modal.getInstance(document.getElementById('connectModal'))?.hide();
+        Toast.fire({ icon: 'info', title: 'Switched to Local Demo mode' });
+      }
+
+      function resetLocalDemo() {
+        localDb.value = clone(SEED_DB);
+        apiUrl.value = '';
+        draftApiUrl.value = DEFAULT_API_URL;
+        applyServerData(clone(SEED_DB));
+        bootstrap.Modal.getInstance(document.getElementById('connectModal'))?.hide();
+        Toast.fire({ icon: 'success', title: 'Demo data reset!' });
+      }
+
+      const shiftDate = (days) => { selectedDate.value = dayjs(selectedDate.value).add(days, 'day').format('YYYY-MM-DD'); };
+      const stepCard = (id, delta) => { formCardQty[id] = Math.max(0, (Number(formCardQty[id]) || 0) + delta); };
+      const openDate = (date) => { selectedDate.value = date; activeTab.value = 'daily'; };
+
+      onMounted(async () => {
+        if (db.config && !db.config.App_PIN) db.config.App_PIN = '1234';
+        loadDateIntoForm(selectedDate.value);
+        if (isUnlocked.value && (isGasHosted || apiUrl.value)) {
+          try {
+            const data = await callBackend('bootstrap');
+            if (data) applyServerData(data);
+          } catch (err) {
+            Toast.fire({ icon: 'warning', title: err.message || 'Offline / sync failed' });
+          }
+        }
+      });
+
+      return {
+        isOnline, db, saving, activeTab, tabs, selectedDate, formBalances, formCardQty, formCash, formNotes,
+        capForm, capitalTypes, capitalChannels, settingsFilter, settingsQuery, newItem, draftApiUrl, draftPin,
+        pinInput, pinError, pinChecking, newPin, isUnlocked,
+        shopName, modeLabel, activeByCategory, brandColor, fmtMoney, fmtSigned, journalRows, isSavedDay,
+        liveMfsTotal, liveSimTotal, liveCardsTotal, liveTotalAssets, liveNetInvest, liveOverallPL, liveDailyPL,
+        totalCapIn, totalCapOut, summaryKpis, filteredSettings, countByCat,
+        unlockWithPin, lockNow, updateAppPin,
+        saveClosing, addCapital, deleteCapital, saveSettings, addSettingItem, copyPreviousDay,
+        copyWhatsAppSummary, connectSheet, useLocalMode, resetLocalDemo, shiftDate, stepCard, openDate
+      };
+    }
+  }).mount('#app');
+})();

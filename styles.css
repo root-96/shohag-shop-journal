@@ -1,0 +1,151 @@
+:root {
+  --bg-canvas: #F3F5F4;
+  --surface: #FFFFFF;
+  --ink: #102A24;
+  --ink-muted: #526761;
+  --accent: #0F766E;
+  --accent-dark: #0B4F4A;
+  --profit: #15803D;
+  --loss: #B91C1C;
+  --line: #DCE3E0;
+}
+
+[v-cloak] { display: none; }
+
+body {
+  background: var(--bg-canvas);
+  color: var(--ink);
+  font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 15px;
+  padding-bottom: 5rem;
+}
+
+.num {
+  font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+/* Signature element: deep Bengal-green sticky reconciliation bar */
+.reconcile-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background: linear-gradient(135deg, #0D3B36 0%, #0F524B 100%);
+  color: #FFFFFF;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.reconcile-label {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.74);
+  line-height: 1.2;
+}
+
+.reconcile-value {
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.profit-pill {
+  background: rgba(21, 128, 61, 0.25);
+  color: #BBF7D0;
+  border: 1px solid rgba(187, 247, 208, 0.35);
+}
+
+.loss-pill {
+  background: rgba(185, 28, 28, 0.28);
+  color: #FECACA;
+  border: 1px solid rgba(254, 202, 202, 0.35);
+}
+
+.ledger-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.ledger-card-head {
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  background: #FAFBFB;
+  border-radius: 10px 10px 0 0;
+  font-weight: 600;
+}
+
+.ledger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid #EEF2F0;
+}
+
+.ledger-row:last-child { border-bottom: 0; }
+
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent);
+}
+
+.money-input {
+  width: 132px;
+  text-align: right;
+  font-weight: 600;
+}
+
+.qty-input {
+  width: 58px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.nav-pills .nav-link {
+  color: var(--ink-muted);
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 0.48rem 0.85rem;
+}
+
+.nav-pills .nav-link.active {
+  background-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.text-profit { color: var(--profit) !important; }
+.text-loss { color: var(--loss) !important; }
+
+.pin-gate {
+  background: radial-gradient(circle at top, #E4EEEB 0%, var(--bg-canvas) 65%);
+}
+
+.pin-input {
+  letter-spacing: 0.35em;
+  font-size: 1.4rem;
+}
+
+.mobile-save-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1015;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 0.55rem 0.85rem;
+}
+
+@media (max-width: 576px) {
+  .reconcile-value { font-size: 0.96rem; }
+  .money-input { width: 112px; }
+  .nav-pills .nav-link { font-size: 0.84rem; padding: 0.42rem 0.55rem; }
+}

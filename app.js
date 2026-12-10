@@ -4,7 +4,7 @@
   // Unwraps Vue reactive Proxy wrappers safely (structuredClone throws DataCloneError on Proxies)
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
-  const APP_VERSION = 'v1.5.1';
+  const APP_VERSION = 'v1.5.2';
   const APP_RELEASE_DATE = '11/12/2026';
   const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
   const EMPTY_DB = { config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
@@ -471,10 +471,10 @@
               throw new Error('ভুল পিন — আবার চেষ্টা করুন');
             }
           }
-          const { isMaster, expires } = applyPinUnlock(code, auth);
+          applyPinUnlock(code, auth);
           pinInput.value = '';
           showPin.value = false;
-          showToast(isMaster ? `মাস্টার পিনে ১ মাসের জন্য আনলক হয়েছে (মেয়াদ: ${fmtDate(expires)})` : 'আজকের জন্য আনলক হয়েছে');
+          showToast('আজকের জন্য আনলক হয়েছে');
         } catch (err) {
           pinError.value = err.message || 'ভুল পিন — আবার চেষ্টা করুন';
         } finally {
@@ -684,8 +684,8 @@
           if (pinToTry) {
             const res = await callBackend('bootstrap', {}, pinToTry, true);
             if (res && res.data) applyServerData(res.data);
-            const { isMaster, expires } = applyPinUnlock(pinToTry, res?.auth);
-            showToast(isMaster ? `Google Sheet synced! মেয়াদ: ${fmtDate(expires)}` : 'Google Sheet synced!');
+            applyPinUnlock(pinToTry, res?.auth);
+            showToast('Google Sheet synced!');
           } else {
             lockNow();
             showToast('Sheet connected — unlock with PIN', 'info');
@@ -810,7 +810,7 @@
         APP_VERSION, APP_RELEASE_DATE,
         isOnline, db, saving, loadingLive, syncing, activeTab, tabs, selectedDate, formBalances, formCardQty, formCash, formNotes,
         capForm, capitalTypes, capitalChannels, settingsFilter, settingsQuery, newItem, draftApiUrl, draftPin,
-        pinInput, pinError, pinChecking, showPin, newPin, isUnlocked, pinExpiresOn, pinTier, allowLocalDemo,
+        pinInput, pinError, pinChecking, showPin, newPin, isUnlocked, allowLocalDemo,
         canInstallPwa, isStandalone, isIos, installPwa, installDialog, closeInstallModal,
         connectDialog, confirmDialog, toastEl, toastState, toastIcon, confirmState,
         shopName, modeLabel, activeByCategory, brandColor, brandIcon, fmtDate, fmtMoney, fmtSigned, journalRows, isSavedDay,

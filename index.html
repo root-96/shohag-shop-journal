@@ -20,7 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link href="./styles.css?v=1.5.1" rel="stylesheet">
+  <link href="./styles.css?v=1.5.2" rel="stylesheet">
 </head>
 <body>
 <div id="app" v-cloak>
@@ -30,7 +30,7 @@
       <div class="text-center mb-3">
         <span class="badge rounded-3 p-3 mb-2" style="background:#0F766E"><i class="fa-solid fa-lock fs-4" aria-hidden="true"></i></span>
         <h1 class="h5 fw-bold mb-1">{{ shopName }}</h1>
-        <p id="pin-hint" class="small text-secondary mb-0">দৈনিক পিন (১ দিন) অথবা মাস্টার পিন (১ মাস) দিন</p>
+        <p id="pin-hint" class="small text-secondary mb-0">আজকের হিসাব দেখতে পিন দিন (দিনে একবার)</p>
       </div>
       <form @submit.prevent="unlockWithPin">
         <label for="pin-login" class="visually-hidden">Daily PIN</label>
@@ -477,7 +477,7 @@
           <div class="col-5 col-sm-3">
             <button type="submit" class="btn btn-sm btn-outline-dark w-100" :disabled="saving">Update PIN</button>
           </div>
-          <div class="col-12 col-sm-5 small text-secondary">দৈনিক পিন <code>Settings!I5:J5</code>-এ (১ দিন) এবং মাস্টার পিন <code>Settings!I6:J6</code>-এ (১ মাস) সংরক্ষিত থাকে।</div>
+          <div class="col-12 col-sm-5 small text-secondary">পিন দিনে একবার যাচাই হয় এবং Sheet-এর <code>Settings!I5:J5</code>-এ সংরক্ষিত থাকে।</div>
         </form>
       </div>
     </section>
@@ -514,7 +514,7 @@
         </div>
         <div class="mb-3">
           <label for="sync-pin" class="form-label small fw-semibold">PIN (ঐচ্ছিক)</label>
-          <input id="sync-pin" name="sync-pin" type="password" inputmode="numeric" autocomplete="current-password" spellcheck="false" autocapitalize="none" class="form-control form-control-sm" v-model.trim="draftPin" placeholder="App_PIN বা Master_PIN দিন">
+          <input id="sync-pin" name="sync-pin" type="password" inputmode="numeric" autocomplete="current-password" spellcheck="false" autocapitalize="none" class="form-control form-control-sm" v-model.trim="draftPin" placeholder="যদি Apps Script-এ APP_PIN সেট করা থাকে">
         </div>
         <div class="d-flex flex-wrap gap-2">
           <button type="submit" class="btn btn-sm btn-success" :disabled="!draftApiUrl || saving">Connect &amp; Sync</button>
@@ -527,10 +527,6 @@
         <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <span class="num">Version <strong>{{ APP_VERSION }}</strong> · {{ APP_RELEASE_DATE }}</span>
           <a href="https://github.com/root-96/shohag-shop-journal/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="text-decoration-none fw-semibold">Changelog</a>
-        </div>
-        <div v-if="isUnlocked && pinExpiresOn" class="mt-1 num">
-          <i class="fa-solid fa-key me-1 text-success" aria-hidden="true"></i>
-          {{ pinTier === 'master' ? 'মাস্টার পিন (১ মাস)' : 'দৈনিক পিন (১ দিন)' }} — মেয়াদ: <strong>{{ fmtDate(pinExpiresOn) }}</strong>
         </div>
         <div v-if="canInstallPwa" class="mt-2">
           <button type="button" class="btn btn-sm btn-outline-success w-100 fw-semibold" @click="installPwa">
@@ -610,6 +606,6 @@
 <script src="https://unpkg.com/@vueuse/shared@10.11.1/index.iife.min.js" integrity="sha384-AZ8sJC7mcnNMm5vAQO5qjJVABXQofLgY4Kv3kYpmX+T0oWAkT2uIHTFDJ4+yFj1E" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://unpkg.com/@vueuse/core@10.11.1/index.iife.min.js" integrity="sha384-qXOlZJ2H9AlbR8CQMvPYTtViGVgqWAks044eCfs0HcU+EAZKf0I6RvKl7uO0BVH5" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js" integrity="sha384-DpVxUeeBWjUvUV1czyIHJAjh+jYUZFu2lLakbdua5vbwOrBGi1UgaKCHjTC+x3Ky" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="./app.js?v=1.5.1"></script>
+<script src="./app.js?v=1.5.2"></script>
 </body>
 </html>

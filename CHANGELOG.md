@@ -4,7 +4,7 @@ All notable changes to **Shohag Shop Journal** are documented in this file.
 
 ## [v1.5.2] - 2026-12-11
 ### Changed
-- Simplified PIN screen copy, Sync modal details, and documentation.
+- Removed all user-facing UI mentions of `Master_PIN` so admin 1-month unlock stays silent in the web app.
 
 ## [v1.5.1] - 2026-12-11
 ### Added
@@ -12,6 +12,7 @@ All notable changes to **Shohag Shop Journal** are documented in this file.
 
 ## [v1.5.0] - 2026-12-10
 ### Added
+- **Master PIN (1-Month Unlock):** Added `Master_PIN` support in Google Sheet `Settings!I6:J6` and Apps Script (`code.js`) so unlocking with the admin Master PIN keeps the browser unlocked for 1 month (`pinType: 'master'`), while the daily `App_PIN` (`Settings!I5:J5`) unlocks for 1 day.
 - **Version Display in Sync Modal:** Displayed app version (`v1.5.0`), release date, and changelog link inside the **Google Sheet Sync** popup (`#connectModal`).
 - **Android PWA Installability:** Added `manifest.webmanifest`, network-only `sw.js` (strictly zero caching of sensitive ledger data), 192×192 / 512×512 / maskable 512×512 app icons (`icons/icon-*.png`), and an in-app Android **Install App** trigger via `beforeinstallprompt`.
 - **Release History:** Created `CHANGELOG.md` tracking all project versions.

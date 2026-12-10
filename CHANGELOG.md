@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes to **Shohag Shop Journal** are documented in this file.
+
+## [v1.5.0] - 2026-12-10
+### Added
+- **Master PIN (1-Month Unlock):** Added `Master_PIN` support in Google Sheet `Settings!I6:J6` and Apps Script (`code.js`) so unlocking with the Master PIN keeps the browser unlocked for 1 month (`pinType: 'master'`), while the daily `App_PIN` (`Settings!I5:J5`) continues unlocking for 1 day.
+- **Version & Unlock Status in Sync Modal:** Displayed app version (`v1.5.0`), release date, unlock expiration date, and changelog link inside the **Google Sheet Sync** popup (`#connectModal`).
+- **Android PWA Installability:** Added `manifest.webmanifest`, network-only `sw.js` (strictly zero caching of sensitive ledger data), 192×192 / 512×512 / maskable 512×512 app icons (`icons/icon-*.png`), and an in-app Android **Install App** trigger via `beforeinstallprompt`.
+- **Release History:** Created `CHANGELOG.md` tracking all project versions.
+
+## [v1.4.0] - 2026-12-10
+### Changed
+- **Modern Web Guidance Modernization:** Replaced Bootstrap JS and SweetAlert2 with native `<dialog>` modals (`closedby="any"` + Safari fallback + `overscroll-behavior: contain`) and native `[popover="manual"]` status toasts.
+- **Security & Transport:** Added SHA-384 Subresource Integrity (`integrity`), `crossorigin="anonymous"`, and `referrerpolicy="no-referrer"` on all third-party CDN assets; switched `bootstrap` and `verifyPin` backend calls to `POST` with `AbortSignal.timeout(15000)`.
+- **Accessibility & Responsive Layout:** Added keyboard-navigable `role="tablist"` tabs, accessible `<table class="table">` headers/captions, `<search>` landmark in Settings, Show/Hide PIN toggle, `autocomplete`/`inputmode`/`enterkeyhint` attributes, ES2023 `toSorted()`/`toReversed()`, and `@container (width < 600px)` stacked mobile tables.
+
+## [v1.3.0] - 2026-12-06
+### Changed
+- **Live-Only Sensitive Data Policy:** Removed client-side `localStorage` caching of Google Sheet data on public hosts and enforced `cache: 'no-store'` on all requests, paired with a live loading screen and manual Refresh button.
+- **Public Host Hardening:** Disabled Local Demo mode outside `localhost` (`IS_LOCALHOST` guard).
+
+## [v1.2.0] - 2026-12-06
+### Added
+- **Favicon & App Touch Icons:** Designed custom Bengal-green ledger + `৳` icon set (`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`).
+
+## [v1.1.0] - 2026-12-06
+### Added
+- **Brand Icons:** Added 19 official 96×96 PNG icons in `icons/` for Bangladeshi MFS providers and telecom operators.
+- **Date Formatting:** Standardized date display to `DD/MM/YYYY` across the Daily Closing picker, Daily Journal report, and Capital In/Out ledger.
+
+## [v1.0.0] - 2026-12-06
+### Added
+- **Initial Release:** Built 5-tab Google Sheet (`Dashboard`, `Daily_Journal`, `Daily_Details`, `Capital_In_Out`, `Settings`), Google Apps Script API (`code.js`), mobile-first Vue 3 + Bootstrap 5 UI, once-a-day PIN lock screen, and GitHub Pages deployment.

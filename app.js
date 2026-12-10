@@ -4,12 +4,14 @@
   // Unwraps Vue reactive Proxy wrappers safely (structuredClone throws DataCloneError on Proxies)
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
+  const APP_VERSION = 'v1.5.0';
+  const APP_RELEASE_DATE = '10/12/2026';
   const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
   const EMPTY_DB = { config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
 
-  // 1-to-1 mirror of Google Sheet Settings + 2 sample days
+  // 1-to-1 mirror of Google Sheet Settings + 2 sample days (localhost demo only)
   const SEED_DB = {
-    config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka', App_PIN: '1234' },
+    config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka', App_PIN: '1234', Master_PIN: '9999' },
     settings: [
       { itemId: 'MFS_BKASH', category: 'MFS', displayName: 'বিকাশ (bKash)', unitPrice: 1, active: true, sortOrder: 1, note: 'BRAC Bank / bKash Ltd' },
       { itemId: 'MFS_NAGAD', category: 'MFS', displayName: 'নগদ (Nagad)', unitPrice: 1, active: true, sortOrder: 2, note: 'Bangladesh Post Office' },
@@ -118,7 +120,13 @@
       const apiUrl = useStorage('ssj_api_url_v2', DEFAULT_API_URL);
       const appPin = useStorage('ssj_app_pin', '');
       const pinVerifiedDate = useStorage('ssj_pin_verified_date', '');
+      const pinExpiresOn = useStorage('ssj_pin_expires_on', '');
+      const pinTier = useStorage('ssj_pin_tier', '');
       const verifiedPin = useStorage('ssj_verified_pin', '');
+      if (!pinExpiresOn.value && pinVerifiedDate.value === dayjs().format('YYYY-MM-DD') && verifiedPin.value) {
+        pinExpiresOn.value = pinVerifiedDate.value;
+        pinTier.value = 'daily';
+      }
       const isGasHosted = Boolean(window.google && window.google.script && window.google.script.run);
       const allowLocalDemo = IS_LOCALHOST;
       const localDb = allowLocalDemo ? useStorage('ssj_local_db_v1', clone(SEED_DB)) : ref(null);
@@ -138,7 +146,10 @@
       const pinChecking = ref(false);
       const showPin = ref(false);
       const newPin = ref('');
-      const isUnlocked = computed(() => pinVerifiedDate.value === dayjs().format('YYYY-MM-DD') && Boolean(verifiedPin.value));
+      const isUnlocked = computed(() => Boolean(verifiedPin.value) && Boolean(pinExpiresOn.value) && dayjs().format('YYYY-MM-DD') <= pinExpiresOn.value);
+      const deferredInstallPrompt = ref(null);
+      const isStandalone = ref(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true);
+      const canInstallPwa = computed(() => Boolean(deferredInstallPrompt.value) && !isStandalone.value);
 
       const connectDialog = ref(null);
       const confirmDialog = ref(null);
@@ -358,13 +369,18 @@
         localDb.value = clone({ config: db.config, settings: db.settings, capital: db.capital, details: db.details, journal: db.journal });
       }
 
-      async function callBackend(action, payload = {}, pinOverride = null) {
+      async function callBackend(action, payload = {}, pinOverride = null, withMeta = false) {
         const pinToSend = pinOverride !== null ? pinOverride : (verifiedPin.value || appPin.value || '');
         try {
           if (isGasHosted) {
             const fnMap = { bootstrap: 'apiBootstrap', verifyPin: 'apiVerifyPin', saveClosing: 'apiSaveClosing', addCapital: 'apiAddCapital', deleteCapital: 'apiDeleteCapital', saveSettings: 'apiSaveSettings' };
             return await new Promise((resolve, reject) => {
-              const runner = google.script.run.withSuccessHandler((res) => res && res.ok ? resolve(res.data ?? res) : reject(new Error(res?.error || 'Apps Script error'))).withFailureHandler(reject);
+              const runner = google.script.run
+                .withSuccessHandler((res) => {
+                  if (!res || !res.ok) return reject(new Error(res?.error || 'Apps Script error'));
+                  resolve(withMeta ? { data: res.data ?? null, auth: res.auth ?? null } : (res.data ?? res));
+                })
+                .withFailureHandler(reject);
               runner[fnMap[action]]((action === 'bootstrap' || action === 'verifyPin') ? pinToSend : { ...payload, pin: pinToSend });
             });
           }
@@ -379,22 +395,35 @@
             });
             const json = await res.json();
             if (!json.ok) throw new Error(json.error || 'Request failed');
-            return json.data ?? json;
+            return withMeta ? { data: json.data ?? null, auth: json.auth ?? null } : (json.data ?? json);
           }
           if (!allowLocalDemo) {
             throw new Error('Google Sheet Web App URL is required.');
           }
-          return null;
+          return withMeta ? { data: null, auth: null } : null;
         } catch (err) {
           if (err instanceof DOMException && err.name === 'TimeoutError') {
             throw new Error('সার্ভার থেকে উত্তর আসতে দেরি হচ্ছে — আবার চেষ্টা করুন', { cause: err });
           }
           if (String(err.message || err).toLowerCase().includes('invalid pin')) {
             pinVerifiedDate.value = '';
+            pinExpiresOn.value = '';
+            pinTier.value = '';
             verifiedPin.value = '';
           }
           throw err;
         }
+      }
+
+      function applyPinUnlock(code, auth) {
+        const isMaster = auth?.pinType === 'master';
+        const expires = isMaster ? dayjs().add(1, 'month').format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD');
+        pinExpiresOn.value = expires;
+        pinTier.value = isMaster ? 'master' : 'daily';
+        pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
+        verifiedPin.value = code;
+        appPin.value = code;
+        return { isMaster, expires };
       }
 
       async function unlockWithPin() {
@@ -406,19 +435,26 @@
         pinError.value = '';
         pinChecking.value = true;
         try {
+          let auth = { pinType: 'daily', unlockDays: 1 };
           if (isGasHosted || effectiveApiUrl.value || !allowLocalDemo) {
-            const data = await callBackend('bootstrap', {}, code);
-            if (data) applyServerData(data);
+            const res = await callBackend('bootstrap', {}, code, true);
+            if (res && res.data) applyServerData(res.data);
+            if (res && res.auth) auth = res.auth;
           } else {
-            const expected = String((db.config && db.config.App_PIN) || '1234').trim();
-            if (code !== expected) throw new Error('ভুল পিন — আবার চেষ্টা করুন');
+            const expectedDaily = String((db.config && db.config.App_PIN) || '1234').trim();
+            const expectedMaster = String((db.config && db.config.Master_PIN) || '9999').trim();
+            if (expectedMaster && code === expectedMaster) {
+              auth = { pinType: 'master', unlockDays: 30 };
+            } else if (code === expectedDaily) {
+              auth = { pinType: 'daily', unlockDays: 1 };
+            } else {
+              throw new Error('ভুল পিন — আবার চেষ্টা করুন');
+            }
           }
-          pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
-          verifiedPin.value = code;
-          appPin.value = code;
+          const { isMaster, expires } = applyPinUnlock(code, auth);
           pinInput.value = '';
           showPin.value = false;
-          showToast('আজকের জন্য আনলক হয়েছে');
+          showToast(isMaster ? `মাস্টার পিনে ১ মাসের জন্য আনলক হয়েছে (মেয়াদ: ${fmtDate(expires)})` : 'আজকের জন্য আনলক হয়েছে');
         } catch (err) {
           pinError.value = err.message || 'ভুল পিন — আবার চেষ্টা করুন';
         } finally {
@@ -428,6 +464,8 @@
 
       function lockNow() {
         pinVerifiedDate.value = '';
+        pinExpiresOn.value = '';
+        pinTier.value = '';
         verifiedPin.value = '';
         appPin.value = '';
         pinInput.value = '';
@@ -464,9 +502,12 @@
             db.config = { ...(db.config || {}), App_PIN: pinStr };
             persistLocal();
           }
-          verifiedPin.value = pinStr;
-          appPin.value = pinStr;
-          pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
+          if (pinTier.value !== 'master') {
+            verifiedPin.value = pinStr;
+            appPin.value = pinStr;
+            pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
+            pinExpiresOn.value = dayjs().format('YYYY-MM-DD');
+          }
           newPin.value = '';
           showToast('নতুন পিন সেভ হয়েছে');
         } catch (err) {
@@ -621,12 +662,10 @@
           apiUrl.value = draftApiUrl.value;
           const pinToTry = String(draftPin.value || verifiedPin.value || '').trim();
           if (pinToTry) {
-            const data = await callBackend('bootstrap', {}, pinToTry);
-            applyServerData(data);
-            verifiedPin.value = pinToTry;
-            appPin.value = pinToTry;
-            pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
-            showToast('Google Sheet synced!');
+            const res = await callBackend('bootstrap', {}, pinToTry, true);
+            if (res && res.data) applyServerData(res.data);
+            const { isMaster, expires } = applyPinUnlock(pinToTry, res?.auth);
+            showToast(isMaster ? `Google Sheet synced! মেয়াদ: ${fmtDate(expires)}` : 'Google Sheet synced!');
           } else {
             lockNow();
             showToast('Sheet connected — unlock with PIN', 'info');
@@ -636,6 +675,17 @@
           showDialog({ title: 'Sync Failed', message: err.message || String(err), danger: true });
         } finally {
           saving.value = false;
+        }
+      }
+
+      async function installPwa() {
+        const promptEvt = deferredInstallPrompt.value;
+        if (!promptEvt) return;
+        promptEvt.prompt();
+        const choice = await promptEvt.userChoice.catch(() => ({ outcome: 'dismissed' }));
+        deferredInstallPrompt.value = null;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('অ্যাপ ইনস্টল হচ্ছে...');
         }
       }
 
@@ -683,6 +733,18 @@
       const openDate = (date) => { selectedDate.value = date; activeTab.value = 'daily'; };
 
       onMounted(async () => {
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt.value = e;
+        });
+        window.addEventListener('appinstalled', () => {
+          deferredInstallPrompt.value = null;
+          isStandalone.value = true;
+          showToast('অ্যাপ ইনস্টল হয়েছে!');
+        });
+        if ('serviceWorker' in navigator && !isGasHosted) {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+        }
         if (!('closedBy' in HTMLDialogElement.prototype)) {
           const outside = (e, d) => {
             const r = d.getBoundingClientRect();
@@ -694,7 +756,10 @@
             d.addEventListener('pointerup', (e) => { if (pressedOutside && d.open && outside(e, d)) d.close(); });
           }
         }
-        if (allowLocalDemo && !effectiveApiUrl.value && db.config && !db.config.App_PIN) db.config.App_PIN = '1234';
+        if (allowLocalDemo && !effectiveApiUrl.value && db.config) {
+          if (!db.config.App_PIN) db.config.App_PIN = '1234';
+          if (!db.config.Master_PIN) db.config.Master_PIN = '9999';
+        }
         loadDateIntoForm(selectedDate.value);
         if (isUnlocked.value && (isGasHosted || effectiveApiUrl.value)) {
           loadingLive.value = true;
@@ -710,9 +775,11 @@
       });
 
       return {
+        APP_VERSION, APP_RELEASE_DATE,
         isOnline, db, saving, loadingLive, syncing, activeTab, tabs, selectedDate, formBalances, formCardQty, formCash, formNotes,
         capForm, capitalTypes, capitalChannels, settingsFilter, settingsQuery, newItem, draftApiUrl, draftPin,
-        pinInput, pinError, pinChecking, showPin, newPin, isUnlocked, allowLocalDemo,
+        pinInput, pinError, pinChecking, showPin, newPin, isUnlocked, pinExpiresOn, pinTier, allowLocalDemo,
+        canInstallPwa, isStandalone, installPwa,
         connectDialog, confirmDialog, toastEl, toastState, toastIcon, confirmState,
         shopName, modeLabel, activeByCategory, brandColor, brandIcon, fmtDate, fmtMoney, fmtSigned, journalRows, isSavedDay,
         liveMfsTotal, liveSimTotal, liveCardsTotal, liveTotalAssets, liveNetInvest, liveOverallPL, liveDailyPL,

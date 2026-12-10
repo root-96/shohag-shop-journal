@@ -21,12 +21,12 @@ function doGet(e) {
   const params = (e && e.parameter) || {};
   if (params.action) {
     try {
-      checkPin_(params.pin || '');
+      const auth = checkPin_(params.pin || '');
       if (params.action === 'bootstrap') {
-        return jsonOut_({ ok: true, data: getBootstrapData_() });
+        return jsonOut_({ ok: true, auth: auth, data: getBootstrapData_() });
       }
       if (params.action === 'verifyPin') {
-        return jsonOut_({ ok: true, verified: true });
+        return jsonOut_({ ok: true, verified: true, auth: auth });
       }
       return jsonOut_({ ok: false, error: 'Unknown action: ' + params.action });
     } catch (err) {
@@ -49,13 +49,13 @@ function doPost(e) {
     const body = JSON.parse(raw);
     const action = body.action || '';
     const payload = body.payload || {};
-    checkPin_(body.pin || payload.pin || '');
+    const auth = checkPin_(body.pin || payload.pin || '');
 
     if (action === 'bootstrap') {
-      return jsonOut_({ ok: true, data: getBootstrapData_() });
+      return jsonOut_({ ok: true, auth: auth, data: getBootstrapData_() });
     }
     if (action === 'verifyPin') {
-      return jsonOut_({ ok: true, verified: true });
+      return jsonOut_({ ok: true, verified: true, auth: auth });
     }
 
     const lock = LockService.getScriptLock();
@@ -83,13 +83,13 @@ function doPost(e) {
 /* ---------- Direct google.script.run wrappers ---------- */
 
 function apiBootstrap(pin) {
-  checkPin_(pin || '');
-  return { ok: true, data: getBootstrapData_() };
+  const auth = checkPin_(pin || '');
+  return { ok: true, auth: auth, data: getBootstrapData_() };
 }
 
 function apiVerifyPin(pin) {
-  checkPin_(pin || '');
-  return { ok: true, verified: true };
+  const auth = checkPin_(pin || '');
+  return { ok: true, verified: true, auth: auth };
 }
 
 function apiSaveClosing(payload) {
@@ -164,16 +164,18 @@ function getBootstrapData_() {
   }
   settings.sort(function (a, b) { return a.sortOrder - b.sortOrder; });
 
-  // Config in Settings!I2:J (never leak raw App_PIN in bootstrap payload)
+  // Config in Settings!I2:J (never leak raw App_PIN or Master_PIN in bootstrap payload)
   const config = { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: TZ };
   const cfgRows = settingsSheet.getRange(2, 9, 19, 2).getValues();
   for (let i = 0; i < cfgRows.length; i++) {
     const k = String(cfgRows[i][0] || '').trim();
     if (!k) continue;
-    if (k.toLowerCase() === 'app_pin') continue;
+    const lower = k.toLowerCase();
+    if (lower === 'app_pin' || lower === 'master_pin') continue;
     config[k] = String(cfgRows[i][1] || '').trim();
   }
-  config.pinRequired = Boolean(getSheetPin_());
+  const pins = getSheetPins_();
+  config.pinRequired = Boolean(pins.appPin || pins.masterPin);
 
   // Capital_In_Out!A2:H
   const capLast = findLastDataRow_(capitalSheet, 1);
@@ -522,29 +524,43 @@ function num_(val, fallback) {
   return isNaN(n) ? fallback : n;
 }
 
-function getSheetPin_() {
+function getSheetPins_() {
+  let appPin = '';
+  let masterPin = '';
   try {
     const sheet = getSS_().getSheetByName(SHEETS.SETTINGS);
     if (sheet) {
       const cfgRows = sheet.getRange(2, 9, 19, 2).getValues();
       for (let i = 0; i < cfgRows.length; i++) {
-        if (String(cfgRows[i][0] || '').trim().toLowerCase() === 'app_pin') {
-          const val = String(cfgRows[i][1] || '').trim();
-          if (val) return val;
-        }
+        const key = String(cfgRows[i][0] || '').trim().toLowerCase();
+        const val = String(cfgRows[i][1] || '').trim();
+        if (!val) continue;
+        if (key === 'app_pin' && !appPin) appPin = val;
+        if (key === 'master_pin' && !masterPin) masterPin = val;
       }
     }
   } catch (e) {
     // Fall back to ScriptProperties below if Settings tab lookup fails
   }
-  return String(PropertiesService.getScriptProperties().getProperty('APP_PIN') || '').trim();
+  const props = PropertiesService.getScriptProperties();
+  if (!appPin) appPin = String(props.getProperty('APP_PIN') || '').trim();
+  if (!masterPin) masterPin = String(props.getProperty('MASTER_PIN') || '').trim();
+  return { appPin: appPin, masterPin: masterPin };
 }
 
 function checkPin_(providedPin) {
-  const expected = getSheetPin_();
-  if (expected && String(providedPin || '').trim() !== expected) {
-    throw new Error('Invalid PIN. Please enter the correct PIN.');
+  const pins = getSheetPins_();
+  const pinStr = String(providedPin || '').trim();
+  if (!pins.appPin && !pins.masterPin) {
+    return { pinType: 'none', unlockDays: 1 };
   }
+  if (pins.masterPin && pinStr === pins.masterPin) {
+    return { pinType: 'master', unlockDays: 30 };
+  }
+  if (pins.appPin && pinStr === pins.appPin) {
+    return { pinType: 'daily', unlockDays: 1 };
+  }
+  throw new Error('Invalid PIN. Please enter the correct PIN.');
 }
 
 function jsonOut_(obj) {

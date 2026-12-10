@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "Shohag Shop Journal",
+  "short_name": "Shohag Shop",
+  "description": "Daily MFS, Flexiload SIM, Minute Card & Cash journal synced live with Google Sheets.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0D3B36",
+  "background_color": "#F3F5F4",
+  "lang": "bn",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

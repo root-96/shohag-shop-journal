@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <title>Shohag Shop Journal</title>
@@ -13,80 +14,90 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
-  <link href="./styles.css?v=20261206b" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link href="./styles.css?v=20261210a" rel="stylesheet">
 </head>
 <body>
 <div id="app" v-cloak>
   <!-- Once-a-day PIN Lock Screen -->
-  <div v-if="!isUnlocked" class="pin-gate d-flex align-items-center justify-content-center min-vh-100 p-3">
+  <main v-if="!isUnlocked" class="pin-gate d-flex align-items-center justify-content-center min-vh-100 p-3">
     <div class="ledger-card p-4 w-100" style="max-width:360px">
       <div class="text-center mb-3">
-        <span class="badge rounded-3 p-3 mb-2" style="background:#0F766E"><i class="fa-solid fa-lock fs-4"></i></span>
-        <h5 class="fw-bold mb-1">{{ shopName }}</h5>
-        <div class="small text-secondary">আজকের হিসাব দেখতে পিন দিন (দিনে একবার)</div>
+        <span class="badge rounded-3 p-3 mb-2" style="background:#0F766E"><i class="fa-solid fa-lock fs-4" aria-hidden="true"></i></span>
+        <h1 class="h5 fw-bold mb-1">{{ shopName }}</h1>
+        <p id="pin-hint" class="small text-secondary mb-0">আজকের হিসাব দেখতে পিন দিন (দিনে একবার)</p>
       </div>
       <form @submit.prevent="unlockWithPin">
-        <div class="mb-2">
-          <input type="password" inputmode="numeric" maxlength="8" autocomplete="one-time-code"
-            class="form-control form-control-lg text-center num fw-bold pin-input"
+        <label for="pin-login" class="visually-hidden">Daily PIN</label>
+        <div class="input-group input-group-lg mb-2">
+          <input id="pin-login" name="pin" :type="showPin ? 'text' : 'password'"
+            inputmode="numeric" maxlength="8" autocomplete="current-password"
+            enterkeyhint="go" spellcheck="false" autocapitalize="none" required
+            :aria-invalid="Boolean(pinError)"
+            :aria-describedby="pinError ? 'pin-error-msg' : 'pin-hint'"
+            class="form-control text-center num fw-bold pin-input"
             v-model.trim="pinInput" placeholder="••••" autofocus>
+          <button type="button" class="btn btn-outline-secondary"
+            :aria-pressed="showPin" :aria-label="showPin ? 'Hide PIN' : 'Show PIN'"
+            @click="showPin = !showPin">
+            <i class="fa-regular" :class="showPin ? 'fa-eye-slash' : 'fa-eye'" aria-hidden="true"></i>
+          </button>
         </div>
-        <div v-if="pinError" class="alert alert-danger py-2 small text-center mb-2">{{ pinError }}</div>
+        <div v-if="pinError" id="pin-error-msg" role="alert" aria-live="assertive" class="alert alert-danger py-2 small text-center mb-2">{{ pinError }}</div>
         <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold" :disabled="pinChecking">
-          <i class="fa-solid me-2" :class="pinChecking ? 'fa-spinner fa-spin' : 'fa-unlock'"></i>
+          <i class="fa-solid me-2" :class="pinChecking ? 'fa-spinner fa-spin' : 'fa-unlock'" aria-hidden="true"></i>
           {{ pinChecking ? 'যাচাই হচ্ছে...' : 'আনলক করুন (Unlock)' }}
         </button>
       </form>
       <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top small text-secondary">
-        <span><i class="fa-solid fa-shield-halved me-1"></i>{{ modeLabel }}</span>
-        <button class="btn btn-link btn-sm p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#connectModal">Google Sheet Sync</button>
+        <span><i class="fa-solid fa-shield-halved me-1" aria-hidden="true"></i>{{ modeLabel }}</span>
+        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="openConnectModal">Google Sheet Sync</button>
       </div>
     </div>
-  </div>
+  </main>
 
   <template v-else>
-  <div v-if="loadingLive" class="pin-gate d-flex align-items-center justify-content-center min-vh-100 p-3">
+  <main v-if="loadingLive" class="pin-gate d-flex align-items-center justify-content-center min-vh-100 p-3">
     <div class="ledger-card p-4 text-center" style="max-width:340px;width:100%">
-      <div class="spinner-border text-success mb-3" role="status"></div>
-      <div class="fw-bold">{{ shopName }}</div>
-      <div class="small text-secondary mt-1">Google Sheet থেকে লাইভ ডাটা লোড হচ্ছে...</div>
+      <div class="spinner-border text-success mb-3" role="status" aria-label="Loading live data"></div>
+      <h1 class="h6 fw-bold mb-1">{{ shopName }}</h1>
+      <p class="small text-secondary mb-0">Google Sheet থেকে লাইভ ডাটা লোড হচ্ছে...</p>
     </div>
-  </div>
+  </main>
 
   <template v-else>
   <!-- Top Bar -->
   <header class="topbar py-2">
     <div class="container-lg d-flex align-items-center justify-content-between gap-2">
       <div class="d-flex align-items-center gap-2">
-        <span class="badge rounded-2 px-2 py-2" style="background:#0F766E"><i class="fa-solid fa-book-open"></i></span>
+        <span class="badge rounded-2 px-2 py-2" style="background:#0F766E"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
         <div>
-          <div class="fw-bold lh-sm">{{ shopName }}</div>
+          <h1 class="h6 fw-bold lh-sm mb-0">{{ shopName }}</h1>
           <div class="small text-secondary lh-1">দৈনিক হিসাব খাতা</div>
         </div>
       </div>
       <div class="d-flex align-items-center gap-2">
         <span class="badge" :class="isOnline ? 'text-bg-light border' : 'text-bg-warning'">
-          <i class="fa-solid" :class="isOnline ? 'fa-wifi text-success' : 'fa-plane'"></i>
+          <i class="fa-solid" :class="isOnline ? 'fa-wifi text-success' : 'fa-plane'" aria-hidden="true"></i>
           <span class="d-none d-sm-inline ms-1">{{ isOnline ? 'Online' : 'Offline' }}</span>
         </span>
-        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#connectModal">
-          <i class="fa-solid fa-table-cells me-1"></i>
+        <button type="button" class="btn btn-sm btn-outline-secondary" @click="openConnectModal">
+          <i class="fa-solid fa-table-cells me-1" aria-hidden="true"></i>
           <span>{{ modeLabel }}</span>
         </button>
-        <button class="btn btn-sm btn-outline-secondary" @click="refreshLive" :disabled="syncing" title="Sync live data">
-          <i class="fa-solid fa-rotate" :class="{ 'fa-spin': syncing }"></i>
+        <button type="button" class="btn btn-sm btn-outline-secondary" @click="refreshLive" :disabled="syncing" aria-label="Sync live data">
+          <i class="fa-solid fa-rotate" :class="{ 'fa-spin': syncing }" aria-hidden="true"></i>
         </button>
-        <button class="btn btn-sm btn-outline-secondary" @click="lockNow" title="Lock app">
-          <i class="fa-solid fa-lock"></i>
+        <button type="button" class="btn btn-sm btn-outline-secondary" @click="lockNow" aria-label="Lock app">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
         </button>
       </div>
     </div>
   </header>
 
   <!-- Sticky Reconciliation Bar -->
-  <section class="reconcile-bar py-2">
+  <section class="reconcile-bar py-2" aria-label="Live summary">
     <div class="container-lg">
       <div class="row g-2 align-items-center text-center text-sm-start">
         <div class="col-6 col-md-3">
@@ -115,36 +126,41 @@
 
   <!-- Main Workspace -->
   <main class="container-lg my-3">
-    <!-- Tabs -->
-    <ul class="nav nav-pills nav-fill gap-1 mb-3">
-      <li class="nav-item" v-for="t in tabs" :key="t.id">
-        <button class="nav-link text-nowrap w-100" :class="{ active: activeTab === t.id }" @click="activeTab = t.id">
-          <i :class="t.icon" class="me-1"></i>{{ t.label }}
-        </button>
-      </li>
-    </ul>
+    <!-- Accessible Tabs -->
+    <div role="tablist" aria-label="Journal sections" class="nav nav-pills nav-fill gap-1 mb-3">
+      <button type="button" role="tab" v-for="(t, idx) in tabs" :key="t.id"
+        :id="'tab-' + t.id"
+        :aria-selected="activeTab === t.id"
+        :tabindex="activeTab === t.id ? 0 : -1"
+        class="nav-link text-nowrap"
+        :class="{ active: activeTab === t.id }"
+        @click="activeTab = t.id"
+        @keydown="onTabKeydown($event, idx)">
+        <i :class="t.icon" class="me-1" aria-hidden="true"></i>{{ t.label }}
+      </button>
+    </div>
 
     <!-- TAB 1: DAILY CLOSING -->
-    <section v-show="activeTab === 'daily'">
+    <section role="tabpanel" aria-labelledby="tab-daily" v-show="activeTab === 'daily'">
       <div class="ledger-card p-2 px-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
         <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-sm btn-outline-secondary" @click="shiftDate(-1)" title="Previous day"><i class="fa-solid fa-chevron-left"></i></button>
-          <label class="date-picker-wrap">
-            <i class="fa-regular fa-calendar me-1 text-secondary"></i>
+          <button type="button" class="btn btn-sm btn-outline-secondary" @click="shiftDate(-1)" aria-label="Previous day"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+          <label class="date-picker-wrap" for="daily-date">
+            <i class="fa-regular fa-calendar me-1 text-secondary" aria-hidden="true"></i>
             <span class="num fw-semibold">{{ fmtDate(selectedDate) }}</span>
-            <input type="date" v-model="selectedDate" onclick="this.showPicker && this.showPicker()">
+            <input id="daily-date" type="date" v-model="selectedDate" aria-label="Select closing date" @click="openDatePicker($event)">
           </label>
-          <button class="btn btn-sm btn-outline-secondary" @click="shiftDate(1)" title="Next day"><i class="fa-solid fa-chevron-right"></i></button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" @click="shiftDate(1)" aria-label="Next day"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
           <span class="badge" :class="isSavedDay ? 'text-bg-success' : 'text-bg-secondary'">
             {{ isSavedDay ? 'Saved' : 'New Entry' }}
           </span>
         </div>
         <div class="d-flex gap-2">
-          <button class="btn btn-sm btn-outline-secondary" @click="copyPreviousDay" title="Copy previous day balances">
-            <i class="fa-regular fa-copy me-1"></i>গত দিনের ব্যালেন্স আনুন
+          <button type="button" class="btn btn-sm btn-outline-secondary" @click="copyPreviousDay">
+            <i class="fa-regular fa-copy me-1" aria-hidden="true"></i>গত দিনের ব্যালেন্স আনুন
           </button>
-          <button class="btn btn-sm btn-outline-success" @click="copyWhatsAppSummary">
-            <i class="fa-brands fa-whatsapp me-1"></i>Copy Summary
+          <button type="button" class="btn btn-sm btn-outline-success" @click="copyWhatsAppSummary">
+            <i class="fa-brands fa-whatsapp me-1" aria-hidden="true"></i>Copy Summary
           </button>
         </div>
       </div>
@@ -154,18 +170,20 @@
         <div class="col-12 col-md-6" v-for="sec in [{cat:'MFS',title:'MFS ওয়ালেট (বিকাশ / নগদ)',icon:'fa-solid fa-wallet text-primary',cls:'text-primary',total:liveMfsTotal},{cat:'SIM',title:'SIM লোড (Flexiload)',icon:'fa-solid fa-sim-card text-success',cls:'text-success',total:liveSimTotal}]" :key="sec.cat">
           <div class="ledger-card h-100">
             <div class="ledger-card-head d-flex justify-content-between align-items-center">
-              <span><i :class="sec.icon" class="me-2"></i>{{ sec.title }}</span>
+              <h2 class="h6 mb-0"><i :class="sec.icon" class="me-2" aria-hidden="true"></i>{{ sec.title }}</h2>
               <span class="num fw-bold" :class="sec.cls">{{ fmtMoney(sec.total) }}</span>
             </div>
             <div class="ledger-row" v-for="item in activeByCategory(sec.cat)" :key="item.itemId">
-              <div class="d-flex align-items-center gap-2 text-truncate">
-                <img v-if="brandIcon(item.itemId)" :src="brandIcon(item.itemId)" :alt="item.displayName" class="brand-icon" loading="lazy" @error="$event.target.style.display='none'">
+              <label :for="'bal-' + item.itemId" class="d-flex align-items-center gap-2 text-truncate mb-0">
+                <img v-if="brandIcon(item.itemId)" :src="brandIcon(item.itemId)" alt="" width="24" height="24" class="brand-icon" @error="$event.target.style.display='none'">
                 <span v-else class="brand-dot" :style="{ background: brandColor(item.itemId) }"></span>
                 <span class="text-truncate fw-medium">{{ item.displayName }}</span>
-              </div>
+              </label>
               <div class="input-group input-group-sm money-input">
                 <span class="input-group-text">৳</span>
-                <input type="number" min="0" step="any" class="form-control text-end num fw-semibold" v-model.number="formBalances[item.itemId]" placeholder="0">
+                <input :id="'bal-' + item.itemId" type="number" min="0" step="any" inputmode="decimal"
+                  class="form-control text-end num fw-semibold"
+                  v-model.number="formBalances[item.itemId]" placeholder="0">
               </div>
             </div>
           </div>
@@ -175,23 +193,25 @@
       <!-- Minute Cards -->
       <div class="ledger-card mb-3">
         <div class="ledger-card-head d-flex justify-content-between align-items-center">
-          <span><i class="fa-solid fa-ticket text-warning me-2"></i>মিনিট কার্ড (পিস × রেট)</span>
+          <h2 class="h6 mb-0"><i class="fa-solid fa-ticket text-warning me-2" aria-hidden="true"></i>মিনিট কার্ড (পিস × রেট)</h2>
           <span class="num fw-bold">{{ fmtMoney(liveCardsTotal) }}</span>
         </div>
         <div class="ledger-row flex-wrap" v-for="item in activeByCategory('CARD')" :key="item.itemId">
-          <div class="d-flex align-items-center gap-2">
-            <img v-if="brandIcon(item.itemId)" :src="brandIcon(item.itemId)" :alt="item.displayName" class="brand-icon" loading="lazy" @error="$event.target.style.display='none'">
+          <label :for="'qty-' + item.itemId" class="d-flex align-items-center gap-2 mb-0">
+            <img v-if="brandIcon(item.itemId)" :src="brandIcon(item.itemId)" alt="" width="24" height="24" class="brand-icon" loading="lazy" @error="$event.target.style.display='none'">
             <span v-else class="brand-dot" :style="{ background: brandColor(item.itemId) }"></span>
             <div>
               <div class="fw-medium lh-sm">{{ item.displayName }}</div>
               <small class="text-secondary num">দর: {{ fmtMoney(item.unitPrice) }} / টি</small>
             </div>
-          </div>
+          </label>
           <div class="d-flex align-items-center gap-2 ms-auto">
             <div class="input-group input-group-sm">
-              <button class="btn btn-outline-secondary" type="button" @click="stepCard(item.itemId, -1)"><i class="fa-solid fa-minus"></i></button>
-              <input type="number" min="0" step="1" class="form-control qty-input num" v-model.number="formCardQty[item.itemId]" placeholder="0">
-              <button class="btn btn-outline-secondary" type="button" @click="stepCard(item.itemId, 1)"><i class="fa-solid fa-plus"></i></button>
+              <button type="button" class="btn btn-outline-secondary" @click="stepCard(item.itemId, -1)" :aria-label="'Decrease ' + item.displayName + ' quantity'"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+              <input :id="'qty-' + item.itemId" type="number" min="0" step="1" inputmode="numeric"
+                class="form-control qty-input num"
+                v-model.number="formCardQty[item.itemId]" placeholder="0">
+              <button type="button" class="btn btn-outline-secondary" @click="stepCard(item.itemId, 1)" :aria-label="'Increase ' + item.displayName + ' quantity'"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
             </div>
             <div class="text-end num fw-bold" style="min-width:86px">{{ fmtMoney((Number(formCardQty[item.itemId]) || 0) * item.unitPrice) }}</div>
           </div>
@@ -202,30 +222,30 @@
       <div class="ledger-card p-3 mb-3">
         <div class="row g-3 align-items-end">
           <div class="col-12 col-sm-5">
-            <label class="form-label fw-semibold mb-1"><i class="fa-solid fa-money-bill-wave text-success me-1"></i>ক্যাশে টাকা আছে (Cash in Hand)</label>
+            <label for="cash-in-hand" class="form-label fw-semibold mb-1"><i class="fa-solid fa-money-bill-wave text-success me-1" aria-hidden="true"></i>ক্যাশে টাকা আছে (Cash in Hand)</label>
             <div class="input-group">
               <span class="input-group-text fw-bold">৳</span>
-              <input type="number" min="0" step="any" class="form-control form-control-lg text-end num fw-bold" v-model.number="formCash" placeholder="0">
+              <input id="cash-in-hand" type="number" min="0" step="any" inputmode="decimal" class="form-control form-control-lg text-end num fw-bold" v-model.number="formCash" placeholder="0">
             </div>
           </div>
           <div class="col-12 col-sm-7">
-            <label class="form-label fw-semibold mb-1">নোট / মন্তব্য (Notes)</label>
-            <input type="text" class="form-control form-control-lg" v-model.trim="formNotes" placeholder="যেমন: দিনের বিশেষ হিসাব বা বাকি">
+            <label for="daily-notes" class="form-label fw-semibold mb-1">নোট / মন্তব্য (Notes)</label>
+            <input id="daily-notes" type="text" class="form-control form-control-lg" v-model.trim="formNotes" placeholder="যেমন: দিনের বিশেষ হিসাব বা বাকি" enterkeyhint="done">
           </div>
         </div>
       </div>
 
       <!-- Desktop Save Row -->
       <div class="d-none d-md-flex justify-content-end gap-2">
-        <button class="btn btn-success btn-lg px-4" :disabled="saving" @click="saveClosing">
-          <i class="fa-solid me-2" :class="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+        <button type="button" class="btn btn-success btn-lg px-4" :disabled="saving" @click="saveClosing">
+          <i class="fa-solid me-2" :class="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
           {{ saving ? 'Saving...' : 'Save Daily Closing' }}
         </button>
       </div>
     </section>
 
     <!-- TAB 2: HISTORY / DASHBOARD -->
-    <section v-show="activeTab === 'history'">
+    <section role="tabpanel" aria-labelledby="tab-history" v-show="activeTab === 'history'">
       <div class="row g-2 mb-3">
         <div class="col-6 col-md-3" v-for="kpi in summaryKpis" :key="kpi.label">
           <div class="ledger-card p-3 h-100">
@@ -237,35 +257,38 @@
 
       <div class="ledger-card">
         <div class="ledger-card-head d-flex justify-content-between align-items-center">
-          <span><i class="fa-solid fa-calendar-days me-2"></i>দৈনিক জার্ণাল (Daily Journal)</span>
-          <small class="text-secondary">যেকোনো তারিখে ক্লিক করে এডিট করুন</small>
+          <h2 id="journal-table-title" class="h6 mb-0"><i class="fa-solid fa-calendar-days me-2" aria-hidden="true"></i>দৈনিক জার্ণাল (Daily Journal)</h2>
+          <small class="text-secondary">তারিখে ক্লিক করে এডিট করুন</small>
         </div>
-        <div class="table-responsive">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="journal-table-title">
           <table class="table table-hover align-middle mb-0 small">
+            <caption class="visually-hidden">Daily journal reconciliation history</caption>
             <thead class="table-light">
               <tr>
-                <th>তারিখ</th>
-                <th class="text-end">MFS</th>
-                <th class="text-end">SIM</th>
-                <th class="text-end">কার্ড</th>
-                <th class="text-end">ক্যাশ</th>
-                <th class="text-end">মোট টাকা</th>
-                <th class="text-end">নিট ইনভেস্ট</th>
-                <th class="text-end">মোট লাভ</th>
-                <th class="text-end">দিনের লাভ</th>
+                <th scope="col">তারিখ</th>
+                <th scope="col" class="text-end">MFS</th>
+                <th scope="col" class="text-end">SIM</th>
+                <th scope="col" class="text-end">কার্ড</th>
+                <th scope="col" class="text-end">ক্যাশ</th>
+                <th scope="col" class="text-end">মোট টাকা</th>
+                <th scope="col" class="text-end">নিট ইনভেস্ট</th>
+                <th scope="col" class="text-end">মোট লাভ</th>
+                <th scope="col" class="text-end">দিনের লাভ</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in journalRows" :key="row.date" style="cursor:pointer" @click="openDate(row.date)">
-                <td class="num fw-semibold">{{ fmtDate(row.date) }}</td>
-                <td class="text-end num">{{ fmtMoney(row.mfsTotal) }}</td>
-                <td class="text-end num">{{ fmtMoney(row.simTotal) }}</td>
-                <td class="text-end num">{{ fmtMoney(row.cardsTotal) }}</td>
-                <td class="text-end num">{{ fmtMoney(row.cashInHand) }}</td>
-                <td class="text-end num fw-bold">{{ fmtMoney(row.totalAssets) }}</td>
-                <td class="text-end num">{{ fmtMoney(row.netInvest) }}</td>
-                <td class="text-end num fw-bold" :class="row.overallProfitLoss >= 0 ? 'text-profit' : 'text-loss'">{{ fmtSigned(row.overallProfitLoss) }}</td>
-                <td class="text-end num fw-bold" :class="row.dailyProfitLoss >= 0 ? 'text-profit' : 'text-loss'">{{ fmtSigned(row.dailyProfitLoss) }}</td>
+              <tr v-for="row in journalRows" :key="row.date">
+                <th scope="row" class="num fw-semibold">
+                  <button type="button" class="btn btn-link btn-sm p-0 num fw-semibold text-decoration-none" @click="openDate(row.date)">{{ fmtDate(row.date) }}</button>
+                </th>
+                <td data-label="MFS" class="text-end num">{{ fmtMoney(row.mfsTotal) }}</td>
+                <td data-label="SIM" class="text-end num">{{ fmtMoney(row.simTotal) }}</td>
+                <td data-label="কার্ড" class="text-end num">{{ fmtMoney(row.cardsTotal) }}</td>
+                <td data-label="ক্যাশ" class="text-end num">{{ fmtMoney(row.cashInHand) }}</td>
+                <td data-label="মোট টাকা" class="text-end num fw-bold">{{ fmtMoney(row.totalAssets) }}</td>
+                <td data-label="নিট ইনভেস্ট" class="text-end num">{{ fmtMoney(row.netInvest) }}</td>
+                <td data-label="মোট লাভ" class="text-end num fw-bold" :class="row.overallProfitLoss >= 0 ? 'text-profit' : 'text-loss'">{{ fmtSigned(row.overallProfitLoss) }}</td>
+                <td data-label="দিনের লাভ" class="text-end num fw-bold" :class="row.dailyProfitLoss >= 0 ? 'text-profit' : 'text-loss'">{{ fmtSigned(row.dailyProfitLoss) }}</td>
               </tr>
               <tr v-if="!journalRows.length"><td colspan="9" class="text-center text-secondary py-4">কোনো হিসাব পাওয়া যায়নি</td></tr>
             </tbody>
@@ -275,77 +298,89 @@
     </section>
 
     <!-- TAB 3: CAPITAL IN / OUT -->
-    <section v-show="activeTab === 'capital'">
+    <section role="tabpanel" aria-labelledby="tab-capital" v-show="activeTab === 'capital'">
       <div class="ledger-card p-3 mb-3">
-        <h6 class="fw-bold mb-3"><i class="fa-solid fa-arrow-right-arrow-left text-primary me-2"></i>ইনভেস্ট যোগ বা উত্তোলন / খরচ (Capital In / Out)</h6>
+        <h2 class="h6 fw-bold mb-3"><i class="fa-solid fa-arrow-right-arrow-left text-primary me-2" aria-hidden="true"></i>ইনভেস্ট যোগ বা উত্তোলন / খরচ (Capital In / Out)</h2>
         <form class="row g-2 align-items-end" @submit.prevent="addCapital">
           <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">তারিখ</label>
-            <label class="date-picker-wrap w-100">
-              <i class="fa-regular fa-calendar me-1 text-secondary"></i>
+            <label for="cap-date" class="form-label small mb-1">তারিখ</label>
+            <label class="date-picker-wrap w-100" for="cap-date">
+              <i class="fa-regular fa-calendar me-1 text-secondary" aria-hidden="true"></i>
               <span class="num fw-semibold">{{ fmtDate(capForm.date) }}</span>
-              <input type="date" v-model="capForm.date" required onclick="this.showPicker && this.showPicker()">
+              <input id="cap-date" type="date" v-model="capForm.date" required aria-label="Capital transaction date" @click="openDatePicker($event)">
             </label>
           </div>
           <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">ধরন (IN/OUT)</label>
-            <select class="form-select form-select-sm" v-model="capForm.direction">
+            <label for="cap-dir" class="form-label small mb-1">ধরন (IN/OUT)</label>
+            <select id="cap-dir" class="form-select form-select-sm" v-model="capForm.direction">
               <option value="IN">IN (ইনভেস্ট +)</option>
               <option value="OUT">OUT (উত্তোলন / খরচ -)</option>
             </select>
           </div>
           <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">টাকা (৳)</label>
-            <input type="number" min="1" step="any" class="form-control form-control-sm num fw-semibold" v-model.number="capForm.amount" placeholder="0" required>
+            <label for="cap-amount" class="form-label small mb-1">টাকা (৳)</label>
+            <input id="cap-amount" type="number" min="1" step="any" inputmode="decimal" class="form-control form-control-sm num fw-semibold" v-model.number="capForm.amount" placeholder="0" required>
           </div>
           <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">খাত (Type)</label>
-            <select class="form-select form-select-sm" v-model="capForm.type">
+            <label for="cap-type" class="form-label small mb-1">খাত (Type)</label>
+            <select id="cap-type" class="form-select form-select-sm" v-model="capForm.type">
               <option v-for="tp in capitalTypes" :key="tp" :value="tp">{{ tp }}</option>
             </select>
           </div>
           <div class="col-6 col-md-2">
-            <label class="form-label small mb-1">মাধ্যম</label>
-            <select class="form-select form-select-sm" v-model="capForm.channel">
+            <label for="cap-channel" class="form-label small mb-1">মাধ্যম</label>
+            <select id="cap-channel" class="form-select form-select-sm" v-model="capForm.channel">
               <option v-for="ch in capitalChannels" :key="ch" :value="ch">{{ ch }}</option>
             </select>
           </div>
           <div class="col-6 col-md-2">
             <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold" :disabled="saving">
-              <i class="fa-solid fa-plus me-1"></i>যোগ করুন
+              <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>যোগ করুন
             </button>
           </div>
           <div class="col-12">
-            <input type="text" class="form-control form-control-sm" v-model.trim="capForm.note" placeholder="নোট (যেমন: পরে ইনভেস্ট যোগ বা দোকান ভাড়া)">
+            <label for="cap-note" class="visually-hidden">Transaction note</label>
+            <input id="cap-note" type="text" class="form-control form-control-sm" v-model.trim="capForm.note" placeholder="নোট (যেমন: পরে ইনভেস্ট যোগ বা দোকান ভাড়া)" enterkeyhint="done">
           </div>
         </form>
       </div>
 
       <div class="ledger-card">
         <div class="ledger-card-head d-flex justify-content-between">
-          <span>লেনদেন তালিকা ({{ db.capital.length }})</span>
+          <h2 id="capital-table-title" class="h6 mb-0">লেনদেন তালিকা ({{ db.capital.length }})</h2>
           <span class="num fw-bold">নিট ইনভেস্ট: {{ fmtMoney(totalCapIn - totalCapOut) }}</span>
         </div>
-        <div class="table-responsive">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="capital-table-title">
           <table class="table table-hover align-middle mb-0 small">
+            <caption class="visually-hidden">Capital In and Out transaction history</caption>
             <thead class="table-light">
-              <tr><th>ID</th><th>তারিখ</th><th>ধরন</th><th>খাত</th><th>মাধ্যম</th><th>নোট</th><th class="text-end">টাকা</th><th></th></tr>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">তারিখ</th>
+                <th scope="col">ধরন</th>
+                <th scope="col">খাত</th>
+                <th scope="col">মাধ্যম</th>
+                <th scope="col">নোট</th>
+                <th scope="col" class="text-end">টাকা</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
             </thead>
             <tbody>
               <tr v-for="c in db.capital" :key="c.txnId">
-                <td class="num text-secondary">{{ c.txnId }}</td>
-                <td class="num">{{ fmtDate(c.date) }}</td>
-                <td><span class="badge" :class="c.direction === 'IN' ? 'text-bg-success' : 'text-bg-danger'">{{ c.direction }}</span></td>
-                <td>{{ c.type }}</td>
-                <td>{{ c.channel }}</td>
-                <td class="text-secondary">{{ c.note }}</td>
-                <td class="text-end num fw-bold" :class="c.direction === 'IN' ? 'text-profit' : 'text-loss'">
+                <th scope="row" class="num text-secondary">{{ c.txnId }}</th>
+                <td data-label="তারিখ" class="num">{{ fmtDate(c.date) }}</td>
+                <td data-label="ধরন"><span class="badge" :class="c.direction === 'IN' ? 'text-bg-success' : 'text-bg-danger'">{{ c.direction }}</span></td>
+                <td data-label="খাত">{{ c.type }}</td>
+                <td data-label="মাধ্যম">{{ c.channel }}</td>
+                <td data-label="নোট" class="text-secondary">{{ c.note || '—' }}</td>
+                <td data-label="টাকা" class="text-end num fw-bold" :class="c.direction === 'IN' ? 'text-profit' : 'text-loss'">
                   {{ c.direction === 'IN' ? '+' : '-' }}{{ fmtMoney(c.amount) }}
                 </td>
-                <td class="text-end">
-                  <button class="btn btn-sm btn-link text-danger p-0" @click="deleteCapital(c.txnId)" title="Delete"><i class="fa-regular fa-trash-can"></i></button>
+                <td data-label="মুছুন" class="text-end">
+                  <button type="button" class="btn btn-sm btn-link text-danger p-0" @click="deleteCapital(c.txnId)" :aria-label="'Delete ' + c.txnId"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
                 </td>
               </tr>
+              <tr v-if="!db.capital.length"><td colspan="8" class="text-center text-secondary py-4">কোনো লেনদেন পাওয়া যায়নি</td></tr>
             </tbody>
           </table>
         </div>
@@ -353,60 +388,67 @@
     </section>
 
     <!-- TAB 4: SETTINGS -->
-    <section v-show="activeTab === 'settings'">
+    <section role="tabpanel" aria-labelledby="tab-settings" v-show="activeTab === 'settings'">
       <div class="ledger-card p-3 mb-3">
-        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
-          <div class="btn-group btn-group-sm">
-            <button v-for="cat in ['ALL','MFS','SIM','CARD']" :key="cat" class="btn" :class="settingsFilter === cat ? 'btn-dark' : 'btn-outline-secondary'" @click="settingsFilter = cat">
-              {{ cat }} ({{ countByCat(cat) }})
-            </button>
+        <search aria-label="Filter settings items">
+          <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Category filter">
+              <button type="button" v-for="cat in ['ALL','MFS','SIM','CARD']" :key="cat" class="btn" :class="settingsFilter === cat ? 'btn-dark' : 'btn-outline-secondary'" :aria-pressed="settingsFilter === cat" @click="settingsFilter = cat">
+                {{ cat }} ({{ countByCat(cat) }})
+              </button>
+            </div>
+            <div class="d-flex gap-2 flex-grow-1 justify-content-end">
+              <label for="settings-search" class="visually-hidden">Search items</label>
+              <input id="settings-search" type="search" class="form-control form-control-sm" style="max-width:220px" v-model.trim="settingsQuery" placeholder="নাম দিয়ে খুঁজুন..." spellcheck="false" enterkeyhint="search">
+              <button type="button" class="btn btn-sm btn-success text-nowrap" :disabled="saving" @click="saveSettings">
+                <i class="fa-solid fa-check me-1" aria-hidden="true"></i>Save Settings
+              </button>
+            </div>
           </div>
-          <div class="d-flex gap-2 flex-grow-1 justify-content-end">
-            <input type="search" class="form-control form-control-sm" style="max-width:220px" v-model.trim="settingsQuery" placeholder="নাম দিয়ে খুঁজুন...">
-            <button class="btn btn-sm btn-success text-nowrap" :disabled="saving" @click="saveSettings">
-              <i class="fa-solid fa-check me-1"></i>Save Settings
-            </button>
-          </div>
-        </div>
+        </search>
       </div>
 
       <div class="ledger-card mb-3">
         <div class="ledger-row" v-for="s in filteredSettings" :key="s.itemId">
           <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
             <div class="form-check form-switch mb-0">
-              <input class="form-check-input" type="checkbox" v-model="s.active">
+              <input :id="'sw-' + s.itemId" class="form-check-input" type="checkbox" v-model="s.active" :aria-label="'Toggle ' + s.displayName">
             </div>
-            <img v-if="brandIcon(s.itemId)" :src="brandIcon(s.itemId)" :alt="s.displayName" class="brand-icon" loading="lazy" @error="$event.target.style.display='none'">
+            <img v-if="brandIcon(s.itemId)" :src="brandIcon(s.itemId)" alt="" width="24" height="24" class="brand-icon" loading="lazy" @error="$event.target.style.display='none'">
             <span v-else class="brand-dot" :style="{ background: brandColor(s.itemId) }"></span>
-            <div class="min-w-0">
+            <label :for="'sw-' + s.itemId" class="min-w-0 mb-0">
               <div class="fw-semibold text-truncate">{{ s.displayName }} <span class="badge text-bg-light border ms-1">{{ s.category }}</span></div>
               <small class="text-secondary">{{ s.note || s.itemId }}</small>
-            </div>
+            </label>
           </div>
           <div class="input-group input-group-sm" style="width:120px">
             <span class="input-group-text">৳</span>
-            <input type="number" min="0" step="any" class="form-control text-end num" v-model.number="s.unitPrice">
+            <input :id="'price-' + s.itemId" type="number" min="0" step="any" inputmode="decimal" class="form-control text-end num" v-model.number="s.unitPrice" :aria-label="s.displayName + ' unit price'">
           </div>
         </div>
       </div>
 
       <!-- Add New Item -->
       <div class="ledger-card p-3 mb-3">
-        <h6 class="fw-bold mb-2"><i class="fa-solid fa-circle-plus me-1"></i>নতুন আইটেম / কার্ড যোগ করুন</h6>
+        <h2 class="h6 fw-bold mb-2"><i class="fa-solid fa-circle-plus me-1" aria-hidden="true"></i>নতুন আইটেম / কার্ড যোগ করুন</h2>
         <form class="row g-2 align-items-end" @submit.prevent="addSettingItem">
           <div class="col-4 col-md-2">
-            <select class="form-select form-select-sm" v-model="newItem.category">
+            <label for="new-cat" class="visually-hidden">Category</label>
+            <select id="new-cat" class="form-select form-select-sm" v-model="newItem.category">
               <option value="MFS">MFS</option><option value="SIM">SIM</option><option value="CARD">CARD</option>
             </select>
           </div>
           <div class="col-8 col-md-4">
-            <input type="text" class="form-control form-control-sm" v-model.trim="newItem.displayName" placeholder="নাম (যেমন: GP ৫৯৳ মিনিট কার্ড)" required>
+            <label for="new-name" class="visually-hidden">Item Name</label>
+            <input id="new-name" type="text" class="form-control form-control-sm" v-model.trim="newItem.displayName" placeholder="নাম (যেমন: GP ৫৯৳ মিনিট কার্ড)" required>
           </div>
           <div class="col-4 col-md-2">
-            <input type="number" min="1" step="any" class="form-control form-control-sm num" v-model.number="newItem.unitPrice" placeholder="দর" required>
+            <label for="new-price" class="visually-hidden">Unit Price</label>
+            <input id="new-price" type="number" min="1" step="any" inputmode="decimal" class="form-control form-control-sm num" v-model.number="newItem.unitPrice" placeholder="দর" required>
           </div>
           <div class="col-8 col-md-2">
-            <input type="text" class="form-control form-control-sm" v-model.trim="newItem.note" placeholder="নোট">
+            <label for="new-note" class="visually-hidden">Note</label>
+            <input id="new-note" type="text" class="form-control form-control-sm" v-model.trim="newItem.note" placeholder="নোট">
           </div>
           <div class="col-12 col-md-2">
             <button type="submit" class="btn btn-sm btn-outline-primary w-100">Add Item</button>
@@ -416,10 +458,13 @@
 
       <!-- Daily PIN Update -->
       <div class="ledger-card p-3">
-        <h6 class="fw-bold mb-2"><i class="fa-solid fa-key me-1"></i>দৈনিক পিন পরিবর্তন (App_PIN)</h6>
+        <h2 class="h6 fw-bold mb-2"><i class="fa-solid fa-key me-1" aria-hidden="true"></i>দৈনিক পিন পরিবর্তন (App_PIN)</h2>
         <form class="row g-2 align-items-center" @submit.prevent="updateAppPin">
           <div class="col-7 col-sm-4">
-            <input type="password" inputmode="numeric" maxlength="8" class="form-control form-control-sm num" v-model.trim="newPin" placeholder="নতুন ৪-৮ সংখ্যার পিন" required>
+            <label for="new-pin-input" class="visually-hidden">New Daily PIN</label>
+            <input id="new-pin-input" name="new-pin" type="password" inputmode="numeric" maxlength="8" pattern="\d{4,8}"
+              autocomplete="new-password" enterkeyhint="done" spellcheck="false" autocapitalize="none"
+              class="form-control form-control-sm num" v-model.trim="newPin" placeholder="নতুন ৪-৮ সংখ্যার পিন" required>
           </div>
           <div class="col-5 col-sm-3">
             <button type="submit" class="btn btn-sm btn-outline-dark w-100" :disabled="saving">Update PIN</button>
@@ -432,51 +477,74 @@
 
   <!-- Mobile Save Dock -->
   <div class="mobile-save-dock d-md-none" v-if="activeTab === 'daily'">
-    <button class="btn btn-success w-100 fw-semibold" :disabled="saving" @click="saveClosing">
-      <i class="fa-solid me-2" :class="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+    <button type="button" class="btn btn-success w-100 fw-semibold" :disabled="saving" @click="saveClosing">
+      <i class="fa-solid me-2" :class="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
       {{ saving ? 'Saving...' : 'Save Daily Closing (' + fmtMoney(liveTotalAssets) + ')' }}
     </button>
   </div>
   </template>
   </template>
 
-  <!-- Connect Sheet Modal -->
-  <div class="modal fade" id="connectModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold"><i class="fa-solid fa-link me-2 text-success"></i>Google Sheet Sync</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+  <!-- Native Connect Sheet <dialog> -->
+  <dialog ref="connectDialog" id="connectModal" class="native-dialog" closedby="any" aria-labelledby="connect-dialog-title">
+    <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
+      <h1 id="connect-dialog-title" class="h5 mb-0 fw-bold"><i class="fa-solid fa-link me-2 text-success" aria-hidden="true"></i>Google Sheet Sync</h1>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn-close" aria-label="Close"></button>
+      </form>
+    </div>
+    <div class="p-3">
+      <p v-if="allowLocalDemo" class="small text-secondary mb-2">স্থানীয়ভাবে টেস্ট করতে <strong>Local Demo</strong> চালু করতে পারেন, অথবা লাইভ Google Sheet-এর Apps Script Web App URL দিন:</p>
+      <p v-else class="small text-secondary mb-2">লাইভ Google Sheet-এর সাথে সংযুক্ত আছে। প্রয়োজনে Apps Script Web App URL পরিবর্তন করুন:</p>
+      <form @submit.prevent="connectSheet">
+        <div class="mb-2">
+          <label for="sync-url" class="form-label small fw-semibold">Apps Script Web App URL</label>
+          <input id="sync-url" type="url" autocomplete="url" spellcheck="false" autocapitalize="none" class="form-control form-control-sm" v-model.trim="draftApiUrl" placeholder="https://script.google.com/macros/s/.../exec" required>
         </div>
-        <div class="modal-body">
-          <p v-if="allowLocalDemo" class="small text-secondary mb-2">স্থানীয়ভাবে টেস্ট করতে <strong>Local Demo</strong> চালু করতে পারেন, অথবা লাইভ Google Sheet-এর Apps Script Web App URL দিন:</p>
-          <p v-else class="small text-secondary mb-2">লাইভ Google Sheet-এর সাথে সংযুক্ত আছে। প্রয়োজনে Apps Script Web App URL পরিবর্তন করুন:</p>
-          <div class="mb-2">
-            <label class="form-label small fw-semibold">Apps Script Web App URL</label>
-            <input type="url" class="form-control form-control-sm" v-model.trim="draftApiUrl" placeholder="https://script.google.com/macros/s/.../exec">
-          </div>
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">PIN (ঐচ্ছিক)</label>
-            <input type="password" class="form-control form-control-sm" v-model.trim="draftPin" placeholder="যদি Apps Script-এ APP_PIN সেট করা থাকে">
-          </div>
-          <div class="d-flex flex-wrap gap-2">
-            <button class="btn btn-sm btn-success" @click="connectSheet" :disabled="!draftApiUrl || saving">Connect & Sync</button>
-            <button v-if="allowLocalDemo" class="btn btn-sm btn-outline-secondary" @click="useLocalMode">Use Local Demo</button>
-            <button v-if="allowLocalDemo" class="btn btn-sm btn-outline-danger ms-auto" @click="resetLocalDemo">Reset Demo Data</button>
-            <button v-if="!allowLocalDemo" class="btn btn-sm btn-outline-secondary ms-auto" @click="useDefaultSheet" :disabled="saving">Reset Default URL</button>
-          </div>
+        <div class="mb-3">
+          <label for="sync-pin" class="form-label small fw-semibold">PIN (ঐচ্ছিক)</label>
+          <input id="sync-pin" name="sync-pin" type="password" inputmode="numeric" autocomplete="current-password" spellcheck="false" autocapitalize="none" class="form-control form-control-sm" v-model.trim="draftPin" placeholder="যদি Apps Script-এ APP_PIN সেট করা থাকে">
         </div>
-      </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-sm btn-success" :disabled="!draftApiUrl || saving">Connect &amp; Sync</button>
+          <button v-if="allowLocalDemo" type="button" class="btn btn-sm btn-outline-secondary" @click="useLocalMode">Use Local Demo</button>
+          <button v-if="allowLocalDemo" type="button" class="btn btn-sm btn-outline-danger ms-auto" @click="resetLocalDemo">Reset Demo Data</button>
+          <button v-if="!allowLocalDemo" type="button" class="btn btn-sm btn-outline-secondary ms-auto" @click="useDefaultSheet" :disabled="saving">Reset Default URL</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native Confirmation / Alert <dialog> -->
+  <dialog ref="confirmDialog" class="native-dialog" closedby="any" aria-labelledby="confirm-dialog-title">
+    <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
+      <h1 id="confirm-dialog-title" class="h5 mb-0 fw-bold">{{ confirmState.title }}</h1>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn-close" aria-label="Close"></button>
+      </form>
+    </div>
+    <div class="p-3">
+      <p class="mb-3 text-secondary">{{ confirmState.message }}</p>
+      <form method="dialog" class="d-flex justify-content-end gap-2">
+        <button v-if="confirmState.cancelText" type="submit" value="cancel" class="btn btn-sm btn-outline-secondary" autofocus>{{ confirmState.cancelText }}</button>
+        <button type="submit" value="confirm" class="btn btn-sm" :class="confirmState.danger ? 'btn-danger' : 'btn-success'" :autofocus="!confirmState.cancelText">{{ confirmState.confirmText }}</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native [popover="manual"] Toast -->
+  <div ref="toastEl" popover="manual" role="status" aria-live="polite" class="app-toast" :class="['toast-' + toastState.type, { 'toast-open': toastState.open }]">
+    <div class="d-flex align-items-center gap-2">
+      <i class="fa-solid" :class="toastIcon" aria-hidden="true"></i>
+      <span>{{ toastState.title }}</span>
     </div>
   </div>
 </div>
 
-<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
-<script src="https://unpkg.com/@vueuse/shared@10.11.1/index.iife.min.js"></script>
-<script src="https://unpkg.com/@vueuse/core@10.11.1/index.iife.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="./app.js?v=20261206b"></script>
+<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js" integrity="sha384-W/1Fp/LgAYO/oTn9Gs+PbeWuMuq1eQCnUMPCeg8POmMYchhzxctjEqtbiCIxDOON" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://unpkg.com/@vueuse/shared@10.11.1/index.iife.min.js" integrity="sha384-AZ8sJC7mcnNMm5vAQO5qjJVABXQofLgY4Kv3kYpmX+T0oWAkT2uIHTFDJ4+yFj1E" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://unpkg.com/@vueuse/core@10.11.1/index.iife.min.js" integrity="sha384-qXOlZJ2H9AlbR8CQMvPYTtViGVgqWAks044eCfs0HcU+EAZKf0I6RvKl7uO0BVH5" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js" integrity="sha384-DpVxUeeBWjUvUV1czyIHJAjh+jYUZFu2lLakbdua5vbwOrBGi1UgaKCHjTC+x3Ky" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="./app.js?v=20261210a"></script>
 </body>
 </html>

@@ -1,18 +1,11 @@
 (() => {
-  const { createApp, ref, reactive, computed, watch, onMounted } = Vue;
+  const { createApp, ref, reactive, computed, watch, onMounted, nextTick } = Vue;
   const { useStorage, useOnline, useClipboard } = VueUse;
+  // Unwraps Vue reactive Proxy wrappers safely (structuredClone throws DataCloneError on Proxies)
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
   const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
   const EMPTY_DB = { config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
-
-  const Toast = Swal.mixin({
-    toast: true,
-    position: 'top-end',
-    showConfirmButton: false,
-    timer: 2200,
-    timerProgressBar: true
-  });
 
   // 1-to-1 mirror of Google Sheet Settings + 2 sample days
   const SEED_DB = {
@@ -143,8 +136,71 @@
       const pinInput = ref('');
       const pinError = ref('');
       const pinChecking = ref(false);
+      const showPin = ref(false);
       const newPin = ref('');
       const isUnlocked = computed(() => pinVerifiedDate.value === dayjs().format('YYYY-MM-DD') && Boolean(verifiedPin.value));
+
+      const connectDialog = ref(null);
+      const confirmDialog = ref(null);
+      const toastEl = ref(null);
+      const toastState = reactive({ open: false, title: '', type: 'success' });
+      const confirmState = reactive({ title: '', message: '', confirmText: 'OK', cancelText: '', danger: false });
+      let toastTimer = null;
+
+      const toastIcon = computed(() => {
+        if (toastState.type === 'warning') return 'fa-triangle-exclamation text-warning';
+        if (toastState.type === 'error') return 'fa-circle-xmark text-danger';
+        if (toastState.type === 'info') return 'fa-circle-info text-primary';
+        return 'fa-circle-check text-success';
+      });
+
+      function showToast(title, type = 'success') {
+        toastState.title = title;
+        toastState.type = type;
+        toastState.open = true;
+        clearTimeout(toastTimer);
+        const el = toastEl.value;
+        if (el && typeof el.showPopover === 'function') {
+          try { if (!el.matches(':popover-open')) el.showPopover(); } catch {}
+        }
+        toastTimer = setTimeout(() => {
+          toastState.open = false;
+          if (el && typeof el.hidePopover === 'function') {
+            try { if (el.matches(':popover-open')) el.hidePopover(); } catch {}
+          }
+        }, 2400);
+      }
+
+      function showDialog({ title, message, confirmText = 'ঠিক আছে', cancelText = '', danger = false }) {
+        const dlg = confirmDialog.value;
+        if (!dlg) return Promise.resolve(false);
+        confirmState.title = title;
+        confirmState.message = message;
+        confirmState.confirmText = confirmText;
+        confirmState.cancelText = cancelText;
+        confirmState.danger = danger;
+        return new Promise((resolve) => {
+          const onClose = () => {
+            const val = dlg.returnValue;
+            dlg.returnValue = '';
+            resolve(val === 'confirm');
+          };
+          dlg.addEventListener('close', onClose, { once: true });
+          dlg.showModal();
+        });
+      }
+
+      function openConnectModal() {
+        connectDialog.value?.showModal();
+      }
+
+      function closeConnectModal() {
+        const dlg = connectDialog.value;
+        if (dlg && dlg.open) {
+          dlg.close();
+          dlg.returnValue = '';
+        }
+      }
 
       const formBalances = reactive({});
       const formCardQty = reactive({});
@@ -179,7 +235,7 @@
       const modeLabel = computed(() => isGasHosted ? 'Apps Script' : (effectiveApiUrl.value ? 'Google Sheet' : 'Local Demo'));
 
       const activeByCategory = (cat) =>
-        db.settings.filter((s) => s.category === cat && s.active).sort((a, b) => a.sortOrder - b.sortOrder);
+        db.settings.filter((s) => s.category === cat && s.active).toSorted((a, b) => a.sortOrder - b.sortOrder);
 
       const brandColor = (itemId) => {
         const key = Object.keys(BRAND_COLORS).find((k) => itemId.includes(k));
@@ -197,7 +253,7 @@
 
       // Recompute journal rows dynamically from details + capital (guarantees identical math locally & offline)
       const journalRows = computed(() => {
-        const asc = [...db.journal].sort((a, b) => a.date.localeCompare(b.date));
+        const asc = db.journal.toSorted((a, b) => a.date.localeCompare(b.date));
         let prevOverall = 0;
         const computedAsc = asc.map((j, idx) => {
           const dayItems = db.details.filter((d) => d.date === j.date);
@@ -222,7 +278,7 @@
             overallProfitLoss, dailyProfitLoss
           };
         });
-        return computedAsc.reverse();
+        return computedAsc.toReversed();
       });
 
       const isSavedDay = computed(() => db.journal.some((j) => j.date === selectedDate.value));
@@ -313,9 +369,14 @@
             });
           }
           if (effectiveApiUrl.value) {
-            const res = (action === 'bootstrap' || action === 'verifyPin')
-              ? await fetch(`${effectiveApiUrl.value}?action=${action}&pin=${encodeURIComponent(pinToSend)}&_t=${Date.now()}`, { cache: 'no-store' })
-              : await fetch(effectiveApiUrl.value, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, pin: pinToSend, payload }) });
+            const res = await fetch(effectiveApiUrl.value, {
+              method: 'POST',
+              cache: 'no-store',
+              referrerPolicy: 'no-referrer',
+              signal: AbortSignal.timeout(15_000),
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action, pin: pinToSend, payload })
+            });
             const json = await res.json();
             if (!json.ok) throw new Error(json.error || 'Request failed');
             return json.data ?? json;
@@ -325,6 +386,9 @@
           }
           return null;
         } catch (err) {
+          if (err instanceof DOMException && err.name === 'TimeoutError') {
+            throw new Error('সার্ভার থেকে উত্তর আসতে দেরি হচ্ছে — আবার চেষ্টা করুন', { cause: err });
+          }
           if (String(err.message || err).toLowerCase().includes('invalid pin')) {
             pinVerifiedDate.value = '';
             verifiedPin.value = '';
@@ -353,7 +417,8 @@
           verifiedPin.value = code;
           appPin.value = code;
           pinInput.value = '';
-          Toast.fire({ icon: 'success', title: 'আজকের জন্য আনলক হয়েছে' });
+          showPin.value = false;
+          showToast('আজকের জন্য আনলক হয়েছে');
         } catch (err) {
           pinError.value = err.message || 'ভুল পিন — আবার চেষ্টা করুন';
         } finally {
@@ -378,9 +443,9 @@
         try {
           const data = await callBackend('bootstrap');
           if (data) applyServerData(data);
-          Toast.fire({ icon: 'success', title: 'লাইভ ডাটা আপডেট হয়েছে' });
+          showToast('লাইভ ডাটা আপডেট হয়েছে');
         } catch (err) {
-          Toast.fire({ icon: 'warning', title: err.message || 'Sync failed' });
+          showToast(err.message || 'Sync failed', 'warning');
         } finally {
           syncing.value = false;
         }
@@ -389,7 +454,7 @@
       async function updateAppPin() {
         const pinStr = String(newPin.value || '').trim();
         if (!/^\d{4,8}$/.test(pinStr)) {
-          return Swal.fire('Invalid PIN', '৪ থেকে ৮ সংখ্যার পিন দিন (যেমন: 4567)', 'warning');
+          return showDialog({ title: 'Invalid PIN', message: '৪ থেকে ৮ সংখ্যার পিন দিন (যেমন: 4567)' });
         }
         saving.value = true;
         try {
@@ -403,9 +468,9 @@
           appPin.value = pinStr;
           pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
           newPin.value = '';
-          Toast.fire({ icon: 'success', title: 'নতুন পিন সেভ হয়েছে' });
+          showToast('নতুন পিন সেভ হয়েছে');
         } catch (err) {
-          Swal.fire('Error', err.message || String(err), 'error');
+          showDialog({ title: 'Error', message: err.message || String(err), danger: true });
         } finally {
           saving.value = false;
         }
@@ -438,9 +503,9 @@
             else db.journal.unshift(jRow);
             persistLocal();
           }
-          Toast.fire({ icon: 'success', title: `${fmtDate(date)} হিসাব সেভ হয়েছে` });
+          showToast(`${fmtDate(date)} হিসাব সেভ হয়েছে`);
         } catch (err) {
-          Swal.fire('Error', err.message || String(err), 'error');
+          showDialog({ title: 'Error', message: err.message || String(err), danger: true });
         } finally {
           saving.value = false;
         }
@@ -464,17 +529,23 @@
           }
           capForm.amount = null;
           capForm.note = '';
-          Toast.fire({ icon: 'success', title: 'লেনদেন যোগ হয়েছে' });
+          showToast('লেনদেন যোগ হয়েছে');
         } catch (err) {
-          Swal.fire('Error', err.message || String(err), 'error');
+          showDialog({ title: 'Error', message: err.message || String(err), danger: true });
         } finally {
           saving.value = false;
         }
       }
 
       async function deleteCapital(txnId) {
-        const res = await Swal.fire({ title: `${txnId} মুছবেন?`, icon: 'warning', showCancelButton: true, confirmButtonText: 'হ্যাঁ, মুছুন' });
-        if (!res.isConfirmed) return;
+        const confirmed = await showDialog({
+          title: `${txnId} মুছবেন?`,
+          message: 'এই লেনদেনটি স্থায়ীভাবে মুছে ফেলা হবে।',
+          confirmText: 'হ্যাঁ, মুছুন',
+          cancelText: 'বাতিল',
+          danger: true
+        });
+        if (!confirmed) return;
         saving.value = true;
         try {
           const remote = await callBackend('deleteCapital', { txnId });
@@ -483,9 +554,9 @@
             db.capital = db.capital.filter((c) => c.txnId !== txnId);
             persistLocal();
           }
-          Toast.fire({ icon: 'success', title: 'মুছে ফেলা হয়েছে' });
+          showToast('মুছে ফেলা হয়েছে');
         } catch (err) {
-          Swal.fire('Error', err.message || String(err), 'error');
+          showDialog({ title: 'Error', message: err.message || String(err), danger: true });
         } finally {
           saving.value = false;
         }
@@ -497,9 +568,9 @@
           const remote = await callBackend('saveSettings', { items: db.settings });
           if (remote) applyServerData(remote);
           else persistLocal();
-          Toast.fire({ icon: 'success', title: 'সেটিংস সেভ হয়েছে' });
+          showToast('সেটিংস সেভ হয়েছে');
         } catch (err) {
-          Swal.fire('Error', err.message || String(err), 'error');
+          showDialog({ title: 'Error', message: err.message || String(err), danger: true });
         } finally {
           saving.value = false;
         }
@@ -523,9 +594,9 @@
 
       function copyPreviousDay() {
         const prev = journalRows.value.find((r) => r.date < selectedDate.value);
-        if (!prev) return Toast.fire({ icon: 'info', title: 'আগের কোনো দিনের হিসাব নেই' });
+        if (!prev) return showToast('আগের কোনো দিনের হিসাব নেই', 'info');
         loadDateIntoForm(prev.date);
-        Toast.fire({ icon: 'success', title: `${fmtDate(prev.date)} থেকে ব্যালেন্স কপি হয়েছে` });
+        showToast(`${fmtDate(prev.date)} থেকে ব্যালেন্স কপি হয়েছে`);
       }
 
       async function copyWhatsAppSummary() {
@@ -541,7 +612,7 @@
           `Day P/L: ${fmtSigned(liveDailyPL.value)}`
         ].join('\n');
         await copy(lines);
-        Toast.fire({ icon: 'success', title: 'Summary copied!' });
+        showToast('Summary copied!');
       }
 
       async function connectSheet() {
@@ -555,14 +626,14 @@
             verifiedPin.value = pinToTry;
             appPin.value = pinToTry;
             pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
-            Toast.fire({ icon: 'success', title: 'Google Sheet synced!' });
+            showToast('Google Sheet synced!');
           } else {
             lockNow();
-            Toast.fire({ icon: 'info', title: 'Sheet connected — unlock with PIN' });
+            showToast('Sheet connected — unlock with PIN', 'info');
           }
-          bootstrap.Modal.getInstance(document.getElementById('connectModal'))?.hide();
+          closeConnectModal();
         } catch (err) {
-          Swal.fire('Sync Failed', err.message || String(err), 'error');
+          showDialog({ title: 'Sync Failed', message: err.message || String(err), danger: true });
         } finally {
           saving.value = false;
         }
@@ -573,8 +644,8 @@
         apiUrl.value = '';
         draftApiUrl.value = DEFAULT_API_URL;
         applyServerData(clone(localDb.value));
-        bootstrap.Modal.getInstance(document.getElementById('connectModal'))?.hide();
-        Toast.fire({ icon: 'info', title: 'Switched to Local Demo mode' });
+        closeConnectModal();
+        showToast('Switched to Local Demo mode', 'info');
       }
 
       function resetLocalDemo() {
@@ -583,8 +654,8 @@
         apiUrl.value = '';
         draftApiUrl.value = DEFAULT_API_URL;
         applyServerData(clone(SEED_DB));
-        bootstrap.Modal.getInstance(document.getElementById('connectModal'))?.hide();
-        Toast.fire({ icon: 'success', title: 'Demo data reset!' });
+        closeConnectModal();
+        showToast('Demo data reset!');
       }
 
       function useDefaultSheet() {
@@ -593,11 +664,36 @@
         connectSheet();
       }
 
+      const openDatePicker = (e) => { e?.target?.showPicker?.(); };
+
+      function onTabKeydown(e, idx) {
+        let next = -1;
+        if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = tabs.length - 1;
+        if (next < 0) return;
+        e.preventDefault();
+        activeTab.value = tabs[next].id;
+        nextTick(() => document.getElementById(`tab-${tabs[next].id}`)?.focus());
+      }
+
       const shiftDate = (days) => { selectedDate.value = dayjs(selectedDate.value).add(days, 'day').format('YYYY-MM-DD'); };
       const stepCard = (id, delta) => { formCardQty[id] = Math.max(0, (Number(formCardQty[id]) || 0) + delta); };
       const openDate = (date) => { selectedDate.value = date; activeTab.value = 'daily'; };
 
       onMounted(async () => {
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          const outside = (e, d) => {
+            const r = d.getBoundingClientRect();
+            return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+          };
+          for (const d of document.querySelectorAll('dialog[closedby="any"]')) {
+            let pressedOutside = false;
+            d.addEventListener('pointerdown', (e) => { pressedOutside = d.open && outside(e, d); });
+            d.addEventListener('pointerup', (e) => { if (pressedOutside && d.open && outside(e, d)) d.close(); });
+          }
+        }
         if (allowLocalDemo && !effectiveApiUrl.value && db.config && !db.config.App_PIN) db.config.App_PIN = '1234';
         loadDateIntoForm(selectedDate.value);
         if (isUnlocked.value && (isGasHosted || effectiveApiUrl.value)) {
@@ -606,7 +702,7 @@
             const data = await callBackend('bootstrap');
             if (data) applyServerData(data);
           } catch (err) {
-            Toast.fire({ icon: 'warning', title: err.message || 'Offline / sync failed' });
+            showToast(err.message || 'Offline / sync failed', 'warning');
           } finally {
             loadingLive.value = false;
           }
@@ -616,11 +712,12 @@
       return {
         isOnline, db, saving, loadingLive, syncing, activeTab, tabs, selectedDate, formBalances, formCardQty, formCash, formNotes,
         capForm, capitalTypes, capitalChannels, settingsFilter, settingsQuery, newItem, draftApiUrl, draftPin,
-        pinInput, pinError, pinChecking, newPin, isUnlocked, allowLocalDemo,
+        pinInput, pinError, pinChecking, showPin, newPin, isUnlocked, allowLocalDemo,
+        connectDialog, confirmDialog, toastEl, toastState, toastIcon, confirmState,
         shopName, modeLabel, activeByCategory, brandColor, brandIcon, fmtDate, fmtMoney, fmtSigned, journalRows, isSavedDay,
         liveMfsTotal, liveSimTotal, liveCardsTotal, liveTotalAssets, liveNetInvest, liveOverallPL, liveDailyPL,
         totalCapIn, totalCapOut, summaryKpis, filteredSettings, countByCat,
-        unlockWithPin, lockNow, refreshLive, updateAppPin,
+        unlockWithPin, lockNow, refreshLive, updateAppPin, openConnectModal, closeConnectModal, openDatePicker, onTabKeydown,
         saveClosing, addCapital, deleteCapital, saveSettings, addSettingItem, copyPreviousDay,
         copyWhatsAppSummary, connectSheet, useLocalMode, resetLocalDemo, useDefaultSheet, shiftDate, stepCard, openDate
       };

@@ -1,8 +1,13 @@
 # Shohag Shop Journal
 
-Daily closing, MFS wallet, SIM flexiload, minute scratch card, and capital In/Out journal backed by Google Sheets + Google Apps Script (`code.js`) with a mobile-first Vue 3 + Bootstrap 5 front end.
+Daily closing, MFS wallet, SIM flexiload, minute scratch card, and capital In/Out journal backed by Google Sheets + Google Apps Script (`code.js`) with a mobile-first Vue 3 + Bootstrap 5 CSS front end.
 
 **Live App (GitHub Pages):** `https://root-96.github.io/shohag-shop-journal/`
+
+## Stack & Security
+- **Front end:** Vue 3, VueUse, Day.js, Bootstrap 5 CSS, and Font Awesome (all third-party CDN assets pinned with SHA-384 Subresource Integrity, `crossorigin="anonymous"`, and `referrerpolicy="no-referrer"`).
+- **Platform UI:** Native `<dialog>` modals (with backdrop scroll lock & light-dismiss) and native `[popover="manual"]` status toasts, plus `@container` responsive stacked ledger tables on mobile.
+- **Transport:** All backend calls (`bootstrap`, `saveClosing`, `addCapital`, `deleteCapital`, `saveSettings`) use `POST` with `cache: 'no-store'` and `AbortSignal.timeout(15000)` so the PIN never appears in `GET` URLs.
 
 ## 1. Run Locally
 

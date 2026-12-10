@@ -4,8 +4,8 @@
   // Unwraps Vue reactive Proxy wrappers safely (structuredClone throws DataCloneError on Proxies)
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
-  const APP_VERSION = 'v1.5.0';
-  const APP_RELEASE_DATE = '10/12/2026';
+  const APP_VERSION = 'v1.5.1';
+  const APP_RELEASE_DATE = '11/12/2026';
   const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
   const EMPTY_DB = { config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
 
@@ -148,8 +148,12 @@
       const newPin = ref('');
       const isUnlocked = computed(() => Boolean(verifiedPin.value) && Boolean(pinExpiresOn.value) && dayjs().format('YYYY-MM-DD') <= pinExpiresOn.value);
       const deferredInstallPrompt = ref(null);
+      const installPromptSeen = useStorage('ssj_install_prompt_seen_v1', false);
+      const installDialog = ref(null);
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
       const isStandalone = ref(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true);
       const canInstallPwa = computed(() => Boolean(deferredInstallPrompt.value) && !isStandalone.value);
+      let installPopupTimer = null;
 
       const connectDialog = ref(null);
       const confirmDialog = ref(null);
@@ -207,6 +211,22 @@
 
       function closeConnectModal() {
         const dlg = connectDialog.value;
+        if (dlg && dlg.open) {
+          dlg.close();
+          dlg.returnValue = '';
+        }
+      }
+
+      function showInstallPopupOnce() {
+        if (installPromptSeen.value || isStandalone.value || isGasHosted) return;
+        if (connectDialog.value?.open || confirmDialog.value?.open || installDialog.value?.open) return;
+        installPromptSeen.value = true;
+        installDialog.value?.showModal();
+      }
+
+      function closeInstallModal() {
+        installPromptSeen.value = true;
+        const dlg = installDialog.value;
         if (dlg && dlg.open) {
           dlg.close();
           dlg.returnValue = '';
@@ -679,6 +699,8 @@
       }
 
       async function installPwa() {
+        installPromptSeen.value = true;
+        closeInstallModal();
         const promptEvt = deferredInstallPrompt.value;
         if (!promptEvt) return;
         promptEvt.prompt();
@@ -736,14 +758,24 @@
         window.addEventListener('beforeinstallprompt', (e) => {
           e.preventDefault();
           deferredInstallPrompt.value = e;
+          if (!installPromptSeen.value && !isStandalone.value && !isGasHosted) {
+            clearTimeout(installPopupTimer);
+            installPopupTimer = setTimeout(showInstallPopupOnce, 400);
+          }
         });
         window.addEventListener('appinstalled', () => {
+          clearTimeout(installPopupTimer);
+          installPromptSeen.value = true;
+          closeInstallModal();
           deferredInstallPrompt.value = null;
           isStandalone.value = true;
           showToast('অ্যাপ ইনস্টল হয়েছে!');
         });
         if ('serviceWorker' in navigator && !isGasHosted) {
           navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+        }
+        if (!installPromptSeen.value && !isStandalone.value && !isGasHosted) {
+          installPopupTimer = setTimeout(showInstallPopupOnce, 1200);
         }
         if (!('closedBy' in HTMLDialogElement.prototype)) {
           const outside = (e, d) => {
@@ -779,7 +811,7 @@
         isOnline, db, saving, loadingLive, syncing, activeTab, tabs, selectedDate, formBalances, formCardQty, formCash, formNotes,
         capForm, capitalTypes, capitalChannels, settingsFilter, settingsQuery, newItem, draftApiUrl, draftPin,
         pinInput, pinError, pinChecking, showPin, newPin, isUnlocked, pinExpiresOn, pinTier, allowLocalDemo,
-        canInstallPwa, isStandalone, installPwa,
+        canInstallPwa, isStandalone, isIos, installPwa, installDialog, closeInstallModal,
         connectDialog, confirmDialog, toastEl, toastState, toastIcon, confirmState,
         shopName, modeLabel, activeByCategory, brandColor, brandIcon, fmtDate, fmtMoney, fmtSigned, journalRows, isSavedDay,
         liveMfsTotal, liveSimTotal, liveCardsTotal, liveTotalAssets, liveNetInvest, liveOverallPL, liveDailyPL,

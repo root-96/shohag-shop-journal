@@ -2,6 +2,10 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v1.5.1] - 2026-12-11
+### Added
+- **One-Time PWA Install Popup:** Added an automatic native `<dialog>` install prompt (`#installModal`) shown strictly once per browser (`ssj_install_prompt_seen_v1`) when not already installed in standalone mode, supporting both `beforeinstallprompt` one-tap install and browser-specific fallback instructions.
+
 ## [v1.5.0] - 2026-12-10
 ### Added
 - **Master PIN (1-Month Unlock):** Added `Master_PIN` support in Google Sheet `Settings!I6:J6` and Apps Script (`code.js`) so unlocking with the Master PIN keeps the browser unlocked for 1 month (`pinType: 'master'`), while the daily `App_PIN` (`Settings!I5:J5`) continues unlocking for 1 day.

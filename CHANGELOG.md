@@ -2,6 +2,10 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v1.5.3] - 2026-12-11
+### Changed
+- Removed the `Changelog` link from the **Google Sheet Sync** popup (`#connectModal`).
+
 ## [v1.5.2] - 2026-12-11
 ### Changed
 - Removed all user-facing UI mentions of `Master_PIN` so admin 1-month unlock stays silent in the web app.

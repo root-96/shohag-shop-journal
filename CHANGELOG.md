@@ -2,6 +2,10 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v1.8.0] - 2026-12-15
+### Added
+- **Mobile Cards / Table View Toggle:** Restored stacked card layout as the default on mobile viewports (`< 680px` container) and added a compact **Table / Cards** toggle button on both the Daily Journal and Capital In/Out sections that remembers your choice across sessions (`ssj_mobile_table_view`) and adapts to light/dark themes.
+
 ## [v1.7.1] - 2026-12-15
 ### Fixed
 - Switched Bengali UI font from `Hind Siliguri` to `Noto Sans Bengali` to resolve the malformed Bengali digit `১` (`U+09E7`) glyph across regular/medium/semi-bold weights.

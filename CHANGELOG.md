@@ -2,6 +2,10 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v1.7.1] - 2026-12-15
+### Fixed
+- Switched Bengali UI font from `Hind Siliguri` to `Noto Sans Bengali` to resolve the malformed Bengali digit `১` (`U+09E7`) glyph across regular/medium/semi-bold weights.
+
 ## [v1.7.0] - 2026-12-15
 ### Added
 - **Dark Mode:** Automatic system dark mode detection (`<meta name="color-scheme" content="light dark">`, FOUC-prevention head script, CSS `light-dark()` + `prefers-color-scheme` tokens, and Bootstrap 5.3 `[data-bs-theme="dark"]` harmonization), quick Light/Dark toggle in the top bar and lock screen, and a 3-state `System / Light / Dark` theme control in `সেটিংস`.

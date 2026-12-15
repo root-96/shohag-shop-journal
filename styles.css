@@ -133,13 +133,13 @@
 body {
   background: var(--bg-canvas);
   color: var(--ink);
-  font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Noto Sans Bengali', 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 15px;
   padding-bottom: 5rem;
 }
 
 .num {
-  font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', sans-serif;
   font-variant-numeric: tabular-nums;
 }
 

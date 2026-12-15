@@ -2,6 +2,10 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v1.7.0] - 2026-12-15
+### Added
+- **Dark Mode:** Automatic system dark mode detection (`<meta name="color-scheme" content="light dark">`, FOUC-prevention head script, CSS `light-dark()` + `prefers-color-scheme` tokens, and Bootstrap 5.3 `[data-bs-theme="dark"]` harmonization), quick Light/Dark toggle in the top bar and lock screen, and a 3-state `System / Light / Dark` theme control in `সেটিংস`.
+
 ## [v1.6.0] - 2026-12-15
 ### Changed
 - **Numeric Inputs:** Left-aligned numeric inputs (`text-align: left`), used blank (`''`) for zero values with native `placeholder="0"` (hidden while focused, while `saveClosing()` continues converting blanks to `0`), hid number spinner arrows, and disabled mouse-wheel value changes on focused number fields.

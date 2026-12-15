@@ -1,14 +1,131 @@
 :root {
-  color-scheme: light;
-  --bg-canvas: #F3F5F4;
-  --surface: #FFFFFF;
-  --ink: #102A24;
-  --ink-muted: #526761;
-  --accent: #0F766E;
-  --accent-dark: #0B4F4A;
-  --profit: #15803D;
-  --loss: #B91C1C;
-  --line: #DCE3E0;
+  color-scheme: light dark;
+
+  /* Raw light & dark palettes */
+  --bg-canvas-light: #F3F5F4;
+  --bg-canvas-dark: #0B1412;
+  --surface-light: #FFFFFF;
+  --surface-dark: #13201D;
+  --surface-subtle-light: #FAFBFB;
+  --surface-subtle-dark: #182925;
+  --ink-light: #102A24;
+  --ink-dark: #E8F1EE;
+  --ink-muted-light: #526761;
+  --ink-muted-dark: #97B0A8;
+  --accent-light: #0F766E;
+  --accent-dark-mode: #14B8A6;
+  --accent-text-light: #0B4F4A;
+  --accent-text-dark: #5EEAD4;
+  --profit-light: #15803D;
+  --profit-dark: #4ADE80;
+  --loss-light: #B91C1C;
+  --loss-dark: #F87171;
+  --line-light: #DCE3E0;
+  --line-dark: #233833;
+  --row-line-light: #EEF2F0;
+  --row-line-dark: #1B2E29;
+  --input-border-light: #CED4DA;
+  --input-border-dark: #2D4640;
+  --gate-glow-light: #E4EEEB;
+  --gate-glow-dark: #112A24;
+
+  /* Semantic tokens (light default + prefers-color-scheme fallback) */
+  --bg-canvas: var(--bg-canvas-light);
+  --surface: var(--surface-light);
+  --surface-subtle: var(--surface-subtle-light);
+  --ink: var(--ink-light);
+  --ink-muted: var(--ink-muted-light);
+  --accent: var(--accent-light);
+  --accent-text: var(--accent-text-light);
+  --profit: var(--profit-light);
+  --loss: var(--loss-light);
+  --line: var(--line-light);
+  --row-line: var(--row-line-light);
+  --input-border: var(--input-border-light);
+  --gate-glow: var(--gate-glow-light);
+
+  @media (prefers-color-scheme: dark) {
+    --bg-canvas: var(--bg-canvas-dark);
+    --surface: var(--surface-dark);
+    --surface-subtle: var(--surface-subtle-dark);
+    --ink: var(--ink-dark);
+    --ink-muted: var(--ink-muted-dark);
+    --accent: var(--accent-dark-mode);
+    --accent-text: var(--accent-text-dark);
+    --profit: var(--profit-dark);
+    --loss: var(--loss-dark);
+    --line: var(--line-dark);
+    --row-line: var(--row-line-dark);
+    --input-border: var(--input-border-dark);
+    --gate-glow: var(--gate-glow-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+    --ink: light-dark(var(--ink-light), var(--ink-dark));
+    --ink-muted: light-dark(var(--ink-muted-light), var(--ink-muted-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark-mode));
+    --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
+    --profit: light-dark(var(--profit-light), var(--profit-dark));
+    --loss: light-dark(var(--loss-light), var(--loss-dark));
+    --line: light-dark(var(--line-light), var(--line-dark));
+    --row-line: light-dark(var(--row-line-light), var(--row-line-dark));
+    --input-border: light-dark(var(--input-border-light), var(--input-border-dark));
+    --gate-glow: light-dark(var(--gate-glow-light), var(--gate-glow-dark));
+  }
+
+  /* Reflect manual <meta name="color-scheme"> override back into CSS cascade */
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  accent-color: var(--accent);
+}
+
+/* Harmonize Bootstrap 5.3 dark variables with Bengal-teal dark surface */
+[data-bs-theme="dark"] {
+  --bs-body-bg: var(--bg-canvas);
+  --bs-body-color: var(--ink);
+  --bs-secondary-color: var(--ink-muted);
+  --bs-tertiary-bg: var(--surface-subtle);
+  --bs-secondary-bg: var(--surface-subtle);
+  --bs-border-color: var(--line);
+  --bs-emphasis-color: var(--ink);
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--ink);
+  --bs-table-border-color: var(--row-line);
+  --bs-table-hover-bg: rgba(94, 234, 212, 0.06);
+  --bs-form-control-bg: var(--surface);
+}
+
+[data-bs-theme="dark"] .form-control,
+[data-bs-theme="dark"] .form-select,
+[data-bs-theme="dark"] .input-group-text {
+  background-color: var(--surface-subtle);
+  border-color: var(--input-border);
+  color: var(--ink);
+}
+
+[data-bs-theme="dark"] .form-control:focus,
+[data-bs-theme="dark"] .form-select:focus {
+  background-color: var(--surface);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+[data-bs-theme="dark"] .reconcile-bar {
+  border-bottom-color: rgba(94, 234, 212, 0.16);
+}
+
+.badge-subtle {
+  background-color: var(--surface-subtle);
+  color: var(--ink);
+  border-color: var(--line) !important;
 }
 
 [v-cloak] { display: none; }
@@ -79,7 +196,7 @@ body {
 .ledger-card-head {
   padding: 0.65rem 0.9rem;
   border-bottom: 1px solid var(--line);
-  background: #FAFBFB;
+  background: var(--surface-subtle);
   border-radius: 10px 10px 0 0;
   font-weight: 600;
 }
@@ -90,7 +207,7 @@ body {
   justify-content: space-between;
   gap: 0.65rem;
   padding: 0.55rem 0.9rem;
-  border-bottom: 1px solid #EEF2F0;
+  border-bottom: 1px solid var(--row-line);
 }
 
 .ledger-row:last-child { border-bottom: 0; }
@@ -119,8 +236,9 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  background: #FFFFFF;
-  border: 1px solid #CED4DA;
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border: 1px solid var(--input-border);
   border-radius: 0.25rem;
   padding: 0.25rem 0.6rem;
   min-width: 132px;
@@ -174,7 +292,7 @@ input[type="number"]:focus::placeholder {
 
 .nav-pills .nav-link.active,
 .nav-pills [role="tab"][aria-selected="true"] {
-  background-color: var(--accent);
+  background-color: #0F766E;
   color: #FFFFFF;
 }
 
@@ -191,7 +309,7 @@ input[type="number"]:focus::placeholder {
 .text-loss { color: var(--loss) !important; }
 
 .pin-gate {
-  background: radial-gradient(circle at top, #E4EEEB 0%, var(--bg-canvas) 65%);
+  background: radial-gradient(circle at top, var(--gate-glow) 0%, var(--bg-canvas) 65%);
 }
 
 .pin-input {
@@ -213,7 +331,7 @@ input[type="number"]:focus::placeholder {
 
 .version-badge {
   font-size: 0.75rem;
-  color: var(--accent-dark);
+  color: var(--accent-text);
 }
 
 .sync-dialog-meta {
@@ -238,7 +356,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(16, 42, 36, 0.45);
+  background: rgba(6, 15, 13, 0.58);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -279,6 +397,12 @@ dialog::backdrop {
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
+}
+
+.table-wrap thead th {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 
 .table-wrap th,

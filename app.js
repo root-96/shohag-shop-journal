@@ -4,7 +4,7 @@
   // Unwraps Vue reactive Proxy wrappers safely (structuredClone throws DataCloneError on Proxies)
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
-  const APP_VERSION = 'v1.6.0';
+  const APP_VERSION = 'v1.7.0';
   const APP_RELEASE_DATE = '15/12/2026';
   const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
   const EMPTY_DB = { config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
@@ -154,6 +154,39 @@
       const isStandalone = ref(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true);
       const canInstallPwa = computed(() => Boolean(deferredInstallPrompt.value) && !isStandalone.value);
       let installPopupTimer = null;
+
+      const darkMql = window.matchMedia('(prefers-color-scheme: dark)');
+      const systemTheme = ref(darkMql.matches ? 'dark' : 'light');
+      const readStoredTheme = () => {
+        try {
+          const v = localStorage.getItem('color-scheme');
+          return (v === 'light' || v === 'dark') ? v : 'system';
+        } catch {
+          return 'system';
+        }
+      };
+      const themePref = ref(readStoredTheme());
+      const resolvedTheme = computed(() => themePref.value === 'system' ? systemTheme.value : themePref.value);
+
+      function applyTheme() {
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = themePref.value === 'system' ? 'light dark' : themePref.value;
+        document.documentElement.dataset.bsTheme = resolvedTheme.value;
+      }
+
+      function setTheme(mode) {
+        themePref.value = mode;
+        try {
+          if (mode === 'system') localStorage.removeItem('color-scheme');
+          else localStorage.setItem('color-scheme', mode);
+        } catch {}
+        applyTheme();
+      }
+
+      function toggleTheme() {
+        const target = resolvedTheme.value === 'dark' ? 'light' : 'dark';
+        setTheme(target === systemTheme.value ? 'system' : target);
+      }
 
       const connectDialog = ref(null);
       const confirmDialog = ref(null);
@@ -766,6 +799,17 @@
       const isTodayDate = (iso) => iso === dayjs().format('YYYY-MM-DD');
 
       onMounted(async () => {
+        applyTheme();
+        darkMql.addEventListener('change', (e) => {
+          systemTheme.value = e.matches ? 'dark' : 'light';
+          applyTheme();
+        });
+        window.addEventListener('storage', (e) => {
+          if (e.key === 'color-scheme') {
+            themePref.value = (e.newValue === 'light' || e.newValue === 'dark') ? e.newValue : 'system';
+            applyTheme();
+          }
+        });
         document.addEventListener('wheel', () => {
           const el = document.activeElement;
           if (el && el.tagName === 'INPUT' && el.type === 'number') el.blur();
@@ -827,6 +871,7 @@
         capForm, capitalTypes, capitalChannels, settingsFilter, settingsQuery, newItem, draftApiUrl, draftPin,
         pinInput, pinError, pinChecking, showPin, newPin, isUnlocked, allowLocalDemo,
         canInstallPwa, isStandalone, isIos, installPwa, installDialog, closeInstallModal,
+        themePref, systemTheme, resolvedTheme, setTheme, toggleTheme,
         connectDialog, confirmDialog, toastEl, toastState, toastIcon, confirmState,
         shopName, modeLabel, activeByCategory, brandColor, brandIcon, fmtDate, fmtMoney, fmtSigned, journalRows, isSavedDay,
         liveMfsTotal, liveSimTotal, liveCardsTotal, liveTotalAssets, liveNetInvest, liveOverallPL, liveDailyPL,

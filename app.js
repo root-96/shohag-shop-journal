@@ -4,7 +4,7 @@
   // Unwraps Vue reactive Proxy wrappers safely (structuredClone throws DataCloneError on Proxies)
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
-  const APP_VERSION = 'v1.8.0';
+  const APP_VERSION = 'v1.8.1';
   const APP_RELEASE_DATE = '15/12/2026';
   const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
   const EMPTY_DB = { config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
@@ -303,8 +303,23 @@
       const shopName = computed(() => (db.config && db.config.Shop_Name) || 'Shohag Shop');
       const modeLabel = computed(() => isGasHosted ? 'Apps Script' : (effectiveApiUrl.value ? 'Google Sheet' : 'Local Demo'));
 
+      const savedNonZeroIdsForDate = computed(() =>
+        new Set(
+          db.details
+            .filter((d) => d.date === selectedDate.value && (Number(d.lineTotal) > 0 || (Number(d.qty) * Number(d.unitRate)) > 0))
+            .map((d) => d.itemId)
+        )
+      );
+
       const activeByCategory = (cat) =>
-        db.settings.filter((s) => s.category === cat && s.active).toSorted((a, b) => a.sortOrder - b.sortOrder);
+        db.settings
+          .filter((s) =>
+            s.category === cat &&
+            (s.active ||
+              savedNonZeroIdsForDate.value.has(s.itemId) ||
+              (cat === 'CARD' ? Number(formCardQty[s.itemId]) > 0 : Number(formBalances[s.itemId]) > 0))
+          )
+          .toSorted((a, b) => a.sortOrder - b.sortOrder);
 
       const brandColor = (itemId) => {
         const key = Object.keys(BRAND_COLORS).find((k) => itemId.includes(k));

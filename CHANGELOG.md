@@ -2,6 +2,13 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v1.8.1] - 2026-12-15
+### Fixed & Hardened
+- **Historical Inactive Items (#5):** Deactivated MFS/SIM/Card items that still hold saved non-zero balances on an older date now continue appearing on that date (tagged `Inactive`) so historical totals in Daily Closing stay consistent with Reports.
+- **PWA Dark Launch Splash (#11):** Aligned `manifest.webmanifest` `background_color` with `#0D3B36` (`theme_color`) to avoid bright launch flashes on Android in dark mode.
+- **GET API Hardening (#12):** Disabled legacy `?action=...&pin=...` handling in Apps Script `doGet()` (`POST` required).
+- **Dark Select Polish (#13):** Enforced single-chevron rendering on `<select class="form-select">` in dark mode.
+
 ## [v1.8.0] - 2026-12-15
 ### Added
 - **Mobile Cards / Table View Toggle:** Restored stacked card layout as the default on mobile viewports (`< 680px` container) and added a compact **Table / Cards** toggle button on both the Daily Journal and Capital In/Out sections that remembers your choice across sessions (`ssj_mobile_table_view`) and adapts to light/dark themes.

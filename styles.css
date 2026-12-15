@@ -111,6 +111,17 @@
   color: var(--ink);
 }
 
+.form-select::picker-icon {
+  display: none;
+}
+
+[data-bs-theme="dark"] .form-select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-repeat: no-repeat;
+  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2397B0A8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
 [data-bs-theme="dark"] .form-control:focus,
 [data-bs-theme="dark"] .form-select:focus {
   background-color: var(--surface);

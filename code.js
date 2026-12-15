@@ -15,23 +15,12 @@ const SHEETS = {
 };
 
 /**
- * Serves JSON API responses (when ?action=... is passed) or the HTML Web App.
+ * Serves the HTML Web App. API actions require POST (never PIN in GET query strings).
  */
 function doGet(e) {
   const params = (e && e.parameter) || {};
   if (params.action) {
-    try {
-      const auth = checkPin_(params.pin || '');
-      if (params.action === 'bootstrap') {
-        return jsonOut_({ ok: true, auth: auth, data: getBootstrapData_() });
-      }
-      if (params.action === 'verifyPin') {
-        return jsonOut_({ ok: true, verified: true, auth: auth });
-      }
-      return jsonOut_({ ok: false, error: 'Unknown action: ' + params.action });
-    } catch (err) {
-      return jsonOut_({ ok: false, error: err.message || String(err) });
-    }
+    return jsonOut_({ ok: false, error: 'GET API requests are disabled. Use POST.' });
   }
 
   return HtmlService.createHtmlOutputFromFile('index')

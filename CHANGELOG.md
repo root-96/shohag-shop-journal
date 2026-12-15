@@ -2,6 +2,13 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v1.6.0] - 2026-12-15
+### Changed
+- **Numeric Inputs:** Left-aligned numeric inputs (`text-align: left`), used blank (`''`) for zero values with native `placeholder="0"` (hidden while focused, while `saveClosing()` continues converting blanks to `0`), hid number spinner arrows, and disabled mouse-wheel value changes on focused number fields.
+- **Date Pickers:** Added a `Today` badge beside both Daily Closing and Capital In/Out date pickers, and added `<` / `>` day-stepper buttons to the Capital In/Out date input.
+- **Navigation Order:** Moved `ইনভেস্ট / খরচ` one position left (`দৈনিক হিসাব` → `ইনভেস্ট / খরচ` → `রিপোর্ট` → `সেটিংস`).
+- **Mobile Tables:** Restored standard horizontally scrollable `<table>` layout on mobile viewports for both the Report (Daily Journal) and Capital In/Out tables.
+
 ## [v1.5.3] - 2026-12-11
 ### Changed
 - Removed the `Changelog` link from the **Google Sheet Sync** popup (`#connectModal`).

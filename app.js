@@ -4,8 +4,8 @@
   // Unwraps Vue reactive Proxy wrappers safely (structuredClone throws DataCloneError on Proxies)
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
-  const APP_VERSION = 'v1.5.3';
-  const APP_RELEASE_DATE = '11/12/2026';
+  const APP_VERSION = 'v1.6.0';
+  const APP_RELEASE_DATE = '15/12/2026';
   const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
   const EMPTY_DB = { config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
 
@@ -235,7 +235,7 @@
 
       const formBalances = reactive({});
       const formCardQty = reactive({});
-      const formCash = ref(0);
+      const formCash = ref('');
       const formNotes = ref('');
 
       const capForm = reactive({
@@ -255,8 +255,8 @@
 
       const tabs = [
         { id: 'daily', label: 'দৈনিক হিসাব', icon: 'fa-solid fa-pen-to-square' },
-        { id: 'history', label: 'রিপোর্ট', icon: 'fa-solid fa-chart-line' },
         { id: 'capital', label: 'ইনভেস্ট / খরচ', icon: 'fa-solid fa-coins' },
+        { id: 'history', label: 'রিপোর্ট', icon: 'fa-solid fa-chart-line' },
         { id: 'settings', label: 'সেটিংস', icon: 'fa-solid fa-sliders' }
       ];
       const capitalTypes = ['Initial Invest', 'Added Invest', 'Owner Withdraw', 'Shop Expense'];
@@ -365,11 +365,17 @@
         const dayDetails = db.details.filter((d) => d.date === dateStr);
         for (const it of db.settings) {
           const found = dayDetails.find((d) => d.itemId === it.itemId);
-          if (it.category === 'CARD') formCardQty[it.itemId] = found ? Number(found.qty) : 0;
-          else formBalances[it.itemId] = found ? Number(found.unitRate) : 0;
+          if (it.category === 'CARD') {
+            const q = found ? Number(found.qty) : 0;
+            formCardQty[it.itemId] = q > 0 ? q : '';
+          } else {
+            const v = found ? Number(found.unitRate) : 0;
+            formBalances[it.itemId] = v > 0 ? v : '';
+          }
         }
         const j = db.journal.find((r) => r.date === dateStr);
-        formCash.value = j ? Number(j.cashInHand || 0) : 0;
+        const cash = j ? Number(j.cashInHand || 0) : 0;
+        formCash.value = cash > 0 ? cash : '';
         formNotes.value = j ? (j.notes || '') : '';
       }
 
@@ -751,10 +757,19 @@
       }
 
       const shiftDate = (days) => { selectedDate.value = dayjs(selectedDate.value).add(days, 'day').format('YYYY-MM-DD'); };
-      const stepCard = (id, delta) => { formCardQty[id] = Math.max(0, (Number(formCardQty[id]) || 0) + delta); };
+      const shiftCapDate = (days) => { capForm.date = dayjs(capForm.date).add(days, 'day').format('YYYY-MM-DD'); };
+      const stepCard = (id, delta) => {
+        const next = Math.max(0, (Number(formCardQty[id]) || 0) + delta);
+        formCardQty[id] = next > 0 ? next : '';
+      };
       const openDate = (date) => { selectedDate.value = date; activeTab.value = 'daily'; };
+      const isTodayDate = (iso) => iso === dayjs().format('YYYY-MM-DD');
 
       onMounted(async () => {
+        document.addEventListener('wheel', () => {
+          const el = document.activeElement;
+          if (el && el.tagName === 'INPUT' && el.type === 'number') el.blur();
+        }, { passive: true });
         window.addEventListener('beforeinstallprompt', (e) => {
           e.preventDefault();
           deferredInstallPrompt.value = e;
@@ -818,7 +833,7 @@
         totalCapIn, totalCapOut, summaryKpis, filteredSettings, countByCat,
         unlockWithPin, lockNow, refreshLive, updateAppPin, openConnectModal, closeConnectModal, openDatePicker, onTabKeydown,
         saveClosing, addCapital, deleteCapital, saveSettings, addSettingItem, copyPreviousDay,
-        copyWhatsAppSummary, connectSheet, useLocalMode, resetLocalDemo, useDefaultSheet, shiftDate, stepCard, openDate
+        copyWhatsAppSummary, connectSheet, useLocalMode, resetLocalDemo, useDefaultSheet, shiftDate, shiftCapDate, stepCard, openDate, isTodayDate
       };
     }
   }).mount('#app');

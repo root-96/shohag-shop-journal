@@ -20,7 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link href="./styles.css?v=1.5.3" rel="stylesheet">
+  <link href="./styles.css?v=1.6.0" rel="stylesheet">
 </head>
 <body>
 <div id="app" v-cloak>
@@ -159,6 +159,7 @@
             <input id="daily-date" type="date" v-model="selectedDate" aria-label="Select closing date" @click="openDatePicker($event)">
           </label>
           <button type="button" class="btn btn-sm btn-outline-secondary" @click="shiftDate(1)" aria-label="Next day"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+          <span v-if="isTodayDate(selectedDate)" class="badge text-bg-primary">Today</span>
           <span class="badge" :class="isSavedDay ? 'text-bg-success' : 'text-bg-secondary'">
             {{ isSavedDay ? 'Saved' : 'New Entry' }}
           </span>
@@ -190,7 +191,7 @@
               <div class="input-group input-group-sm money-input">
                 <span class="input-group-text">৳</span>
                 <input :id="'bal-' + item.itemId" type="number" min="0" step="any" inputmode="decimal"
-                  class="form-control text-end num fw-semibold"
+                  class="form-control num fw-semibold"
                   v-model.number="formBalances[item.itemId]" placeholder="0">
               </div>
             </div>
@@ -233,7 +234,7 @@
             <label for="cash-in-hand" class="form-label fw-semibold mb-1"><i class="fa-solid fa-money-bill-wave text-success me-1" aria-hidden="true"></i>ক্যাশে টাকা আছে (Cash in Hand)</label>
             <div class="input-group">
               <span class="input-group-text fw-bold">৳</span>
-              <input id="cash-in-hand" type="number" min="0" step="any" inputmode="decimal" class="form-control form-control-lg text-end num fw-bold" v-model.number="formCash" placeholder="0">
+              <input id="cash-in-hand" type="number" min="0" step="any" inputmode="decimal" class="form-control form-control-lg num fw-bold" v-model.number="formCash" placeholder="0">
             </div>
           </div>
           <div class="col-12 col-sm-7">
@@ -310,13 +311,17 @@
       <div class="ledger-card p-3 mb-3">
         <h2 class="h6 fw-bold mb-3"><i class="fa-solid fa-arrow-right-arrow-left text-primary me-2" aria-hidden="true"></i>ইনভেস্ট যোগ বা উত্তোলন / খরচ (Capital In / Out)</h2>
         <form class="row g-2 align-items-end" @submit.prevent="addCapital">
-          <div class="col-6 col-md-2">
-            <label for="cap-date" class="form-label small mb-1">তারিখ</label>
-            <label class="date-picker-wrap w-100" for="cap-date">
-              <i class="fa-regular fa-calendar me-1 text-secondary" aria-hidden="true"></i>
-              <span class="num fw-semibold">{{ fmtDate(capForm.date) }}</span>
-              <input id="cap-date" type="date" v-model="capForm.date" required aria-label="Capital transaction date" @click="openDatePicker($event)">
-            </label>
+          <div class="col-12 col-md-3">
+            <label for="cap-date" class="form-label small mb-1">তারিখ <span v-if="isTodayDate(capForm.date)" class="badge text-bg-primary ms-1">Today</span></label>
+            <div class="d-flex align-items-center gap-1">
+              <button type="button" class="btn btn-sm btn-outline-secondary" @click="shiftCapDate(-1)" aria-label="Previous day"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+              <label class="date-picker-wrap flex-grow-1" for="cap-date">
+                <i class="fa-regular fa-calendar me-1 text-secondary" aria-hidden="true"></i>
+                <span class="num fw-semibold">{{ fmtDate(capForm.date) }}</span>
+                <input id="cap-date" type="date" v-model="capForm.date" required aria-label="Capital transaction date" @click="openDatePicker($event)">
+              </label>
+              <button type="button" class="btn btn-sm btn-outline-secondary" @click="shiftCapDate(1)" aria-label="Next day"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
           </div>
           <div class="col-6 col-md-2">
             <label for="cap-dir" class="form-label small mb-1">ধরন (IN/OUT)</label>
@@ -335,20 +340,20 @@
               <option v-for="tp in capitalTypes" :key="tp" :value="tp">{{ tp }}</option>
             </select>
           </div>
-          <div class="col-6 col-md-2">
+          <div class="col-6 col-md-3">
             <label for="cap-channel" class="form-label small mb-1">মাধ্যম</label>
             <select id="cap-channel" class="form-select form-select-sm" v-model="capForm.channel">
               <option v-for="ch in capitalChannels" :key="ch" :value="ch">{{ ch }}</option>
             </select>
           </div>
-          <div class="col-6 col-md-2">
+          <div class="col-12 col-md-9">
+            <label for="cap-note" class="visually-hidden">Transaction note</label>
+            <input id="cap-note" type="text" class="form-control form-control-sm" v-model.trim="capForm.note" placeholder="নোট (যেমন: পরে ইনভেস্ট যোগ বা দোকান ভাড়া)" enterkeyhint="done">
+          </div>
+          <div class="col-12 col-md-3">
             <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold" :disabled="saving">
               <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>যোগ করুন
             </button>
-          </div>
-          <div class="col-12">
-            <label for="cap-note" class="visually-hidden">Transaction note</label>
-            <input id="cap-note" type="text" class="form-control form-control-sm" v-model.trim="capForm.note" placeholder="নোট (যেমন: পরে ইনভেস্ট যোগ বা দোকান ভাড়া)" enterkeyhint="done">
           </div>
         </form>
       </div>
@@ -431,7 +436,7 @@
           </div>
           <div class="input-group input-group-sm" style="width:120px">
             <span class="input-group-text">৳</span>
-            <input :id="'price-' + s.itemId" type="number" min="0" step="any" inputmode="decimal" class="form-control text-end num" v-model.number="s.unitPrice" :aria-label="s.displayName + ' unit price'">
+            <input :id="'price-' + s.itemId" type="number" min="0" step="any" inputmode="decimal" class="form-control num" v-model.number="s.unitPrice" :aria-label="s.displayName + ' unit price'">
           </div>
         </div>
       </div>
@@ -603,6 +608,6 @@
 <script src="https://unpkg.com/@vueuse/shared@10.11.1/index.iife.min.js" integrity="sha384-AZ8sJC7mcnNMm5vAQO5qjJVABXQofLgY4Kv3kYpmX+T0oWAkT2uIHTFDJ4+yFj1E" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://unpkg.com/@vueuse/core@10.11.1/index.iife.min.js" integrity="sha384-qXOlZJ2H9AlbR8CQMvPYTtViGVgqWAks044eCfs0HcU+EAZKf0I6RvKl7uO0BVH5" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js" integrity="sha384-DpVxUeeBWjUvUV1czyIHJAjh+jYUZFu2lLakbdua5vbwOrBGi1UgaKCHjTC+x3Ky" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="./app.js?v=1.5.3"></script>
+<script src="./app.js?v=1.6.0"></script>
 </body>
 </html>

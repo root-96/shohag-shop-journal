@@ -139,7 +139,7 @@ body {
 
 .money-input {
   width: 132px;
-  text-align: right;
+  text-align: left;
   font-weight: 600;
 }
 
@@ -147,6 +147,21 @@ body {
   width: 58px;
   text-align: center;
   font-weight: 600;
+}
+
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"]:focus::placeholder {
+  color: transparent;
 }
 
 .nav-pills .nav-link {
@@ -254,11 +269,10 @@ dialog::backdrop {
 .app-toast.toast-info { border-inline-start: 4px solid var(--accent); }
 .app-toast.toast-error { border-inline-start: 4px solid var(--loss); }
 
-/* Responsive @container table */
+/* Horizontally scrollable tables on all viewports */
 .table-wrap {
   overflow-x: auto;
   max-inline-size: 100%;
-  container-type: inline-size;
 }
 
 .table-wrap thead {
@@ -267,57 +281,9 @@ dialog::backdrop {
   z-index: 1;
 }
 
-@container (width < 600px) {
-  .table-wrap table,
-  .table-wrap thead,
-  .table-wrap tbody,
-  .table-wrap tr,
-  .table-wrap th,
-  .table-wrap td {
-    display: block;
-    width: 100%;
-  }
-
-  .table-wrap thead {
-    display: none;
-  }
-
-  .table-wrap tbody tr {
-    margin: 0.65rem;
-    width: calc(100% - 1.3rem);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--surface);
-    overflow: hidden;
-  }
-
-  .table-wrap tbody th[scope="row"] {
-    background: #FAFBFB;
-    border-bottom: 1px solid var(--line);
-    padding: 0.5rem 0.75rem;
-    text-align: left !important;
-  }
-
-  .table-wrap tbody td[data-label] {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.42rem 0.75rem;
-    border-bottom: 1px solid #EEF2F0;
-    text-align: right !important;
-  }
-
-  .table-wrap tbody td[data-label]:last-child {
-    border-bottom: 0;
-  }
-
-  .table-wrap tbody td[data-label]::before {
-    content: attr(data-label);
-    font-weight: 600;
-    color: var(--ink-muted);
-    text-align: left;
-  }
+.table-wrap th,
+.table-wrap td.num {
+  white-space: nowrap;
 }
 
 @media (max-width: 576px) {

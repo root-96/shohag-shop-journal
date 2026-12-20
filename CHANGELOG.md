@@ -2,6 +2,10 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v1.8.2] - 2026-12-20
+### Fixed
+- **Strict `dd/mm/yyyy` Date Formatting:** Hardened `fmtDate()` to parse ISO `YYYY-MM-DD` strings deterministically into `DD/MM/YYYY` without locale/timezone day-month swapping, and verified all visible UI date surfaces use `dd/mm/yyyy`.
+
 ## [v1.8.1] - 2026-12-15
 ### Fixed & Hardened
 - **Historical Inactive Items (#5):** Deactivated MFS/SIM/Card items that still hold saved non-zero balances on an older date now continue appearing on that date (tagged `Inactive`) so historical totals in Daily Closing stay consistent with Reports.

@@ -4,8 +4,8 @@
   // Unwraps Vue reactive Proxy wrappers safely (structuredClone throws DataCloneError on Proxies)
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
-  const APP_VERSION = 'v1.8.1';
-  const APP_RELEASE_DATE = '15/12/2026';
+  const APP_VERSION = 'v1.8.2';
+  const APP_RELEASE_DATE = '20/12/2026';
   const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
   const EMPTY_DB = { config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
 
@@ -331,7 +331,14 @@
         return KNOWN_ICONS.has(token) ? `./icons/${token}.png` : '';
       };
 
-      const fmtDate = (iso) => (iso && dayjs(iso).isValid() ? dayjs(iso).format('DD/MM/YYYY') : (iso || ''));
+      const fmtDate = (val) => {
+        const s = String(val || '').trim();
+        if (!s) return '';
+        const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s;
+        return dayjs(s).isValid() ? dayjs(s).format('DD/MM/YYYY') : s;
+      };
       const fmtMoney = (v) => '৳' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const fmtSigned = (v) => (Number(v || 0) >= 0 ? '+' : '-') + fmtMoney(Math.abs(Number(v || 0)));
 

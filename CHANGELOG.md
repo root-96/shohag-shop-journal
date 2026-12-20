@@ -2,6 +2,10 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v1.8.4] - 2026-12-20
+### Changed
+- Updated shop name to `বিসমিল্লাহ টেলিকম` across Google Sheet, web UI, and PWA manifest.
+
 ## [v1.8.3] - 2026-12-20
 ### Changed
 - Cleaned up session handling and documentation.

@@ -4,14 +4,14 @@
   // Unwraps Vue reactive Proxy wrappers safely (structuredClone throws DataCloneError on Proxies)
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
-  const APP_VERSION = 'v1.8.3';
+  const APP_VERSION = 'v1.8.4';
   const APP_RELEASE_DATE = '20/12/2026';
   const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
-  const EMPTY_DB = { config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
+  const EMPTY_DB = { config: { Shop_Name: 'বিসমিল্লাহ টেলিকম', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
 
   // 1-to-1 mirror of Google Sheet Settings + 2 sample days (localhost demo only)
   const SEED_DB = {
-    config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka', App_PIN: '1234' },
+    config: { Shop_Name: 'বিসমিল্লাহ টেলিকম', Currency: '৳', Timezone: 'Asia/Dhaka', App_PIN: '1234' },
     settings: [
       { itemId: 'MFS_BKASH', category: 'MFS', displayName: 'বিকাশ (bKash)', unitPrice: 1, active: true, sortOrder: 1, note: 'BRAC Bank / bKash Ltd' },
       { itemId: 'MFS_NAGAD', category: 'MFS', displayName: 'নগদ (Nagad)', unitPrice: 1, active: true, sortOrder: 2, note: 'Bangladesh Post Office' },
@@ -300,7 +300,7 @@
       const capitalTypes = ['Initial Invest', 'Added Invest', 'Owner Withdraw', 'Shop Expense'];
       const capitalChannels = ['Cash', 'bKash', 'Nagad', 'Rocket', 'upay', 'mCash', 'tap', 'Bank', 'Other MFS'];
 
-      const shopName = computed(() => (db.config && db.config.Shop_Name) || 'Shohag Shop');
+      const shopName = computed(() => (db.config && db.config.Shop_Name) || 'বিসমিল্লাহ টেলিকম');
       const modeLabel = computed(() => isGasHosted ? 'Apps Script' : (effectiveApiUrl.value ? 'Google Sheet' : 'Local Demo'));
 
       const savedNonZeroIdsForDate = computed(() =>

@@ -4,14 +4,14 @@
   // Unwraps Vue reactive Proxy wrappers safely (structuredClone throws DataCloneError on Proxies)
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec';
-  const APP_VERSION = 'v1.8.2';
+  const APP_VERSION = 'v1.8.3';
   const APP_RELEASE_DATE = '20/12/2026';
   const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1', ''].includes(window.location.hostname);
   const EMPTY_DB = { config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka' }, settings: [], capital: [], details: [], journal: [] };
 
   // 1-to-1 mirror of Google Sheet Settings + 2 sample days (localhost demo only)
   const SEED_DB = {
-    config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka', App_PIN: '1234', Master_PIN: '9999' },
+    config: { Shop_Name: 'Shohag Shop', Currency: '৳', Timezone: 'Asia/Dhaka', App_PIN: '1234' },
     settings: [
       { itemId: 'MFS_BKASH', category: 'MFS', displayName: 'বিকাশ (bKash)', unitPrice: 1, active: true, sortOrder: 1, note: 'BRAC Bank / bKash Ltd' },
       { itemId: 'MFS_NAGAD', category: 'MFS', displayName: 'নগদ (Nagad)', unitPrice: 1, active: true, sortOrder: 2, note: 'Bangladesh Post Office' },
@@ -121,11 +121,11 @@
       const appPin = useStorage('ssj_app_pin', '');
       const pinVerifiedDate = useStorage('ssj_pin_verified_date', '');
       const pinExpiresOn = useStorage('ssj_pin_expires_on', '');
-      const pinTier = useStorage('ssj_pin_tier', '');
+      const pinSessionDays = useStorage('ssj_pin_days', 1);
       const verifiedPin = useStorage('ssj_verified_pin', '');
       if (!pinExpiresOn.value && pinVerifiedDate.value === dayjs().format('YYYY-MM-DD') && verifiedPin.value) {
         pinExpiresOn.value = pinVerifiedDate.value;
-        pinTier.value = 'daily';
+        pinSessionDays.value = 1;
       }
       const isGasHosted = Boolean(window.google && window.google.script && window.google.script.run);
       const allowLocalDemo = IS_LOCALHOST;
@@ -494,22 +494,24 @@
           if (String(err.message || err).toLowerCase().includes('invalid pin')) {
             pinVerifiedDate.value = '';
             pinExpiresOn.value = '';
-            pinTier.value = '';
+            pinSessionDays.value = 1;
             verifiedPin.value = '';
+            try { localStorage.removeItem('ssj_pin_tier'); } catch {}
           }
           throw err;
         }
       }
 
       function applyPinUnlock(code, auth) {
-        const isMaster = auth?.pinType === 'master';
-        const expires = isMaster ? dayjs().add(1, 'month').format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD');
+        const days = Number(auth?.unlockDays) || 1;
+        const expires = days >= 30
+          ? dayjs().add(1, 'month').format('YYYY-MM-DD')
+          : (days > 1 ? dayjs().add(days, 'day').format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'));
         pinExpiresOn.value = expires;
-        pinTier.value = isMaster ? 'master' : 'daily';
+        pinSessionDays.value = days;
         pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
         verifiedPin.value = code;
         appPin.value = code;
-        return { isMaster, expires };
       }
 
       async function unlockWithPin() {
@@ -521,19 +523,14 @@
         pinError.value = '';
         pinChecking.value = true;
         try {
-          let auth = { pinType: 'daily', unlockDays: 1 };
+          let auth = { unlockDays: 1 };
           if (isGasHosted || effectiveApiUrl.value || !allowLocalDemo) {
             const res = await callBackend('bootstrap', {}, code, true);
             if (res && res.data) applyServerData(res.data);
             if (res && res.auth) auth = res.auth;
           } else {
             const expectedDaily = String((db.config && db.config.App_PIN) || '1234').trim();
-            const expectedMaster = String((db.config && db.config.Master_PIN) || '9999').trim();
-            if (expectedMaster && code === expectedMaster) {
-              auth = { pinType: 'master', unlockDays: 30 };
-            } else if (code === expectedDaily) {
-              auth = { pinType: 'daily', unlockDays: 1 };
-            } else {
+            if (code !== expectedDaily) {
               throw new Error('ভুল পিন — আবার চেষ্টা করুন');
             }
           }
@@ -551,11 +548,12 @@
       function lockNow() {
         pinVerifiedDate.value = '';
         pinExpiresOn.value = '';
-        pinTier.value = '';
+        pinSessionDays.value = 1;
         verifiedPin.value = '';
         appPin.value = '';
         pinInput.value = '';
         pinError.value = '';
+        try { localStorage.removeItem('ssj_pin_tier'); } catch {}
         if (!allowLocalDemo || effectiveApiUrl.value) {
           applyServerData(clone(EMPTY_DB));
         }
@@ -588,7 +586,7 @@
             db.config = { ...(db.config || {}), App_PIN: pinStr };
             persistLocal();
           }
-          if (pinTier.value !== 'master') {
+          if (Number(pinSessionDays.value) <= 1) {
             verifiedPin.value = pinStr;
             appPin.value = pinStr;
             pinVerifiedDate.value = dayjs().format('YYYY-MM-DD');
@@ -874,9 +872,8 @@
             d.addEventListener('pointerup', (e) => { if (pressedOutside && d.open && outside(e, d)) d.close(); });
           }
         }
-        if (allowLocalDemo && !effectiveApiUrl.value && db.config) {
-          if (!db.config.App_PIN) db.config.App_PIN = '1234';
-          if (!db.config.Master_PIN) db.config.Master_PIN = '9999';
+        if (allowLocalDemo && !effectiveApiUrl.value && db.config && !db.config.App_PIN) {
+          db.config.App_PIN = '1234';
         }
         loadDateIntoForm(selectedDate.value);
         if (isUnlocked.value && (isGasHosted || effectiveApiUrl.value)) {

@@ -20,7 +20,7 @@ onMounted(() => {
     :class="['toast-' + store.toastState.type, { 'toast-open': store.toastState.open }]"
   >
     <div class="d-flex align-items-center gap-2">
-      <i class="fa-solid" :class="store.toastIcon.value" aria-hidden="true"></i>
+      <i class="fa-solid" :class="store.toastIcon" aria-hidden="true"></i>
       <span>{{ store.toastState.title }}</span>
     </div>
   </div>

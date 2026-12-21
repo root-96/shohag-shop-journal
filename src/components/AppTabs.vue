@@ -12,11 +12,11 @@ const store = useAppStore()
       type="button"
       role="tab"
       :id="'tab-' + t.id"
-      :aria-selected="store.activeTab.value === t.id"
-      :tabindex="store.activeTab.value === t.id ? 0 : -1"
+      :aria-selected="store.activeTab === t.id"
+      :tabindex="store.activeTab === t.id ? 0 : -1"
       class="nav-link text-nowrap"
-      :class="{ active: store.activeTab.value === t.id }"
-      @click="store.activeTab.value = t.id"
+      :class="{ active: store.activeTab === t.id }"
+      @click="store.activeTab = t.id"
       @keydown="store.onTabKeydown($event, idx)"
     >
       <i :class="t.icon" class="me-1" aria-hidden="true"></i>{{ t.label }}

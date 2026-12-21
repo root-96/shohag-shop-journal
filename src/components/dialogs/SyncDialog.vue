@@ -40,7 +40,7 @@ onMounted(() => {
             spellcheck="false"
             autocapitalize="none"
             class="form-control form-control-sm"
-            v-model.trim="store.draftApiUrl.value"
+            v-model.trim="store.draftApiUrl"
             placeholder="https://script.google.com/macros/s/.../exec"
             required
           >
@@ -56,12 +56,12 @@ onMounted(() => {
             spellcheck="false"
             autocapitalize="none"
             class="form-control form-control-sm"
-            v-model.trim="store.draftPin.value"
+            v-model.trim="store.draftPin"
             placeholder="যদি Apps Script-এ APP_PIN সেট করা থাকে"
           >
         </div>
         <div class="d-flex flex-wrap gap-2">
-          <button type="submit" class="btn btn-sm btn-success" :disabled="!store.draftApiUrl.value || store.saving.value">
+          <button type="submit" class="btn btn-sm btn-success" :disabled="!store.draftApiUrl || store.saving">
             Connect &amp; Sync
           </button>
           <button v-if="store.allowLocalDemo" type="button" class="btn btn-sm btn-outline-secondary" @click="store.useLocalMode">
@@ -75,7 +75,7 @@ onMounted(() => {
             type="button"
             class="btn btn-sm btn-outline-secondary ms-auto"
             @click="store.useDefaultSheet"
-            :disabled="store.saving.value"
+            :disabled="store.saving"
           >
             Reset Default URL
           </button>
@@ -83,12 +83,12 @@ onMounted(() => {
       </form>
       <div class="sync-dialog-meta mt-3 pt-2 border-top small text-secondary">
         <div class="num">Version <strong>{{ store.APP_VERSION }}</strong> · {{ store.APP_RELEASE_DATE }}</div>
-        <div v-if="store.canInstallPwa.value" class="mt-2">
+        <div v-if="store.canInstallPwa" class="mt-2">
           <button type="button" class="btn btn-sm btn-outline-success w-100 fw-semibold" @click="store.installPwa">
             <i class="fa-solid fa-mobile-screen-button me-1" aria-hidden="true"></i>অ্যান্ড্রয়েড অ্যাপ ইনস্টল করুন (Install App)
           </button>
         </div>
-        <div v-else-if="!store.isStandalone.value" class="mt-1">
+        <div v-else-if="!store.isStandalone" class="mt-1">
           <i class="fa-solid fa-mobile-screen-button me-1" aria-hidden="true"></i>ফোনে ইনস্টল করতে Chrome Menu (⋮) → <strong>Add to Home screen / Install app</strong> চাপুন।
         </div>
       </div>

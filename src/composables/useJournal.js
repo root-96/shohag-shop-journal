@@ -1,13 +1,14 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { copyTextToClipboard } from '../utils/browser.js'
-import { fmtDate, nowDateTime, shiftIsoDate } from '../utils/date.js'
+import { fmtDate, nowDateTime } from '../utils/date.js'
 import {
   buildClosingPayload,
   buildWhatsAppSummary,
   computeJournalRows,
   computeSummaryKpis,
   getSavedNonZeroIdsForDate,
-  getVisibleItemsByCategory
+  getVisibleItemsByCategory,
+  sumCapital
 } from '../utils/ledger.js'
 
 export function createJournalStore({
@@ -65,22 +66,18 @@ export function createJournalStore({
       (Number(formCash.value) || 0)
   )
 
-  const liveNetInvest = computed(() => {
-    const upTo = db.capital.filter((c) => c.date <= selectedDate.value)
-    const totalIn = upTo
-      .filter((c) => c.direction === 'IN')
-      .reduce((s, c) => s + Number(c.amount || 0), 0)
-    const totalOut = upTo
-      .filter((c) => c.direction === 'OUT')
-      .reduce((s, c) => s + Number(c.amount || 0), 0)
-    return totalIn - totalOut
-  })
+  const liveNetInvest = computed(() => sumCapital(db.capital, selectedDate.value).netInvest)
+
+  const prevJournalRow = computed(() =>
+    journalRows.value.find((r) => r.date < selectedDate.value) || null
+  )
 
   const liveOverallPL = computed(() => liveTotalAssets.value - liveNetInvest.value)
-  const liveDailyPL = computed(() => {
-    const prev = journalRows.value.find((r) => r.date < selectedDate.value)
-    return prev ? liveOverallPL.value - prev.overallProfitLoss : liveOverallPL.value
-  })
+  const liveDailyPL = computed(() =>
+    prevJournalRow.value
+      ? liveOverallPL.value - prevJournalRow.value.overallProfitLoss
+      : liveOverallPL.value
+  )
 
   const summaryKpis = computed(() => computeSummaryKpis(db.capital, journalRows.value))
 
@@ -106,10 +103,6 @@ export function createJournalStore({
 
   watch(selectedDate, (d) => loadDateIntoForm(d))
 
-  function shiftDate(days) {
-    selectedDate.value = shiftIsoDate(selectedDate.value, days)
-  }
-
   function stepCard(id, delta) {
     const next = Math.max(0, (Number(formCardQty[id]) || 0) + delta)
     formCardQty[id] = next > 0 ? next : ''
@@ -121,7 +114,7 @@ export function createJournalStore({
   }
 
   function copyPreviousDay() {
-    const prev = journalRows.value.find((r) => r.date < selectedDate.value)
+    const prev = prevJournalRow.value
     if (!prev) return showToast('আগের কোনো দিনের হিসাব নেই', 'info')
     loadDateIntoForm(prev.date)
     showToast(`${fmtDate(prev.date)} থেকে ব্যালেন্স কপি হয়েছে`)
@@ -206,7 +199,6 @@ export function createJournalStore({
     liveDailyPL,
     summaryKpis,
     loadDateIntoForm,
-    shiftDate,
     stepCard,
     openDate,
     copyPreviousDay,

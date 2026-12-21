@@ -2,6 +2,11 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v2.0.1] - 2026-12-21
+### Changed
+- **Refactor & Clean Code:** Switched `useAppStore()` to `reactive()` (removing `.value` noise across templates), extracted shared `BrandIcon`, `DateStepper`, `MobileViewToggle`, and `ThemeToggleButton` components, unified capital summation/sorting and collision-safe item ID helpers in `src/utils/ledger.js`, made `addSettingItem()` atomic on failure, reused session helpers, guarded `installPwa()`, and added `onUnmounted` listener cleanup.
+- **Theme Polish:** Unified Bootstrap controls, links, switches, and badges under a single Bengal-teal accent and refined dark mode to a balanced soft-slate palette (`#161B22` canvas / `#1E242D` cards / `#262D38` inputs).
+
 ## [v2.0.0] - 2026-12-21
 ### Changed
 - **Vue 3 SFC + Vite + pnpm Rebuild:** Rebuilt the app into modular Vue 3 Single File Components (`src/components/`, `src/composables/`, `src/utils/`), moved static PWA assets/icons to `public/` and Apps Script backend to `apps-script/Code.gs`, bundled `vue`, `bootstrap`, and `@fortawesome/fontawesome-free` locally with Vite (zero JS/CSS CDN dependencies), added Vitest unit/store tests (`tests/`), and switched GitHub Pages deployment to local build + `gh-pages -d dist`.

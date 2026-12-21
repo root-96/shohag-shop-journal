@@ -1,4 +1,4 @@
-import { BRAND_COLORS, KNOWN_ICONS } from './constants.js'
+import { BRAND_COLORS, DEFAULT_CURRENCY, KNOWN_ICONS } from './constants.js'
 
 // Unwraps Vue reactive Proxy wrappers safely (structuredClone throws DataCloneError on Proxies)
 export function clone(v) {
@@ -6,7 +6,7 @@ export function clone(v) {
 }
 
 export function fmtMoney(v) {
-  return '৳' + Number(v || 0).toLocaleString('en-US', {
+  return DEFAULT_CURRENCY + Number(v || 0).toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   })

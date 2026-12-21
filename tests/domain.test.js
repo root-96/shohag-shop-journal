@@ -7,7 +7,10 @@ import {
   computeJournalRows,
   computeSummaryKpis,
   getSavedNonZeroIdsForDate,
-  getVisibleItemsByCategory
+  getVisibleItemsByCategory,
+  makeUniqueItemId,
+  sortCapitalRows,
+  sumCapital
 } from '../src/utils/ledger.js'
 import { SEED_DB } from '../src/utils/demo.js'
 
@@ -141,5 +144,26 @@ describe('ledger math & historical inactive items', () => {
     expect(text).toContain('*বিসমিল্লাহ টেলিকম* — 21/12/2026')
     expect(text).toContain('*Total Assets:* ৳2,000.00')
     expect(text).toContain('Overall P/L: +৳500.00')
+  })
+
+  it('sums capital totals, sorts rows descending, and builds collision-safe item IDs', () => {
+    expect(sumCapital(SEED_DB.capital)).toEqual({ totalIn: 120000, totalOut: 500, netInvest: 119500 })
+    expect(sumCapital(SEED_DB.capital, '2026-12-05')).toEqual({
+      totalIn: 100000,
+      totalOut: 0,
+      netInvest: 100000
+    })
+
+    const sorted = sortCapitalRows([
+      { txnId: 'CAP-001', date: '2026-12-05' },
+      { txnId: 'CAP-002', date: '2026-12-06' },
+      { txnId: 'CAP-003', date: '2026-12-06' }
+    ])
+    expect(sorted.map((r) => r.txnId)).toEqual(['CAP-003', 'CAP-002', 'CAP-001'])
+
+    const id1 = makeUniqueItemId('CARD', 'GP 59', ['CARD_GP_59'])
+    const id2 = makeUniqueItemId('CARD', 'GP 59', ['CARD_GP_59', id1])
+    expect(id1).toBe('CARD_GP_59_2')
+    expect(id2).toBe('CARD_GP_59_3')
   })
 })

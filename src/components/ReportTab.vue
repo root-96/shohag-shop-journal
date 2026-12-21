@@ -1,5 +1,6 @@
 <script setup>
 import { useAppStore } from '../composables/useAppStore.js'
+import MobileViewToggle from './shared/MobileViewToggle.vue'
 
 const store = useAppStore()
 </script>
@@ -7,7 +8,7 @@ const store = useAppStore()
 <template>
   <section role="tabpanel" aria-labelledby="tab-history">
     <div class="row g-2 mb-3">
-      <div v-for="kpi in store.summaryKpis.value" :key="kpi.label" class="col-6 col-md-3">
+      <div v-for="kpi in store.summaryKpis" :key="kpi.label" class="col-6 col-md-3">
         <div class="ledger-card p-3 h-100">
           <div class="small text-secondary">{{ kpi.label }}</div>
           <div class="fs-5 fw-bold num mt-1" :class="kpi.cls">{{ kpi.val }}</div>
@@ -22,21 +23,12 @@ const store = useAppStore()
         </h2>
         <div class="d-flex align-items-center gap-2">
           <small class="text-secondary d-none d-md-inline">তারিখে ক্লিক করে এডিট করুন</small>
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-secondary d-md-none"
-            @click="store.toggleMobileTableView"
-            :aria-pressed="store.mobileTableView.value === 'table'"
-            :aria-label="store.mobileTableView.value === 'cards' ? 'Switch to table view' : 'Switch to card view'"
-          >
-            <i class="fa-solid me-1" :class="store.mobileTableView.value === 'cards' ? 'fa-table' : 'fa-list'" aria-hidden="true"></i>
-            {{ store.mobileTableView.value === 'cards' ? 'Table' : 'Cards' }}
-          </button>
+          <MobileViewToggle />
         </div>
       </div>
       <div
         class="table-wrap"
-        :class="{ 'mobile-cards': store.mobileTableView.value === 'cards' }"
+        :class="{ 'mobile-cards': store.mobileTableView === 'cards' }"
         tabindex="0"
         role="region"
         aria-labelledby="journal-table-title"
@@ -57,7 +49,7 @@ const store = useAppStore()
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in store.journalRows.value" :key="row.date">
+            <tr v-for="row in store.journalRows" :key="row.date">
               <th scope="row" class="num fw-semibold">
                 <button
                   type="button"
@@ -80,7 +72,7 @@ const store = useAppStore()
                 {{ store.fmtSigned(row.dailyProfitLoss) }}
               </td>
             </tr>
-            <tr v-if="!store.journalRows.value.length">
+            <tr v-if="!store.journalRows.length">
               <td colspan="9" class="text-center text-secondary py-4">কোনো হিসাব পাওয়া যায়নি</td>
             </tr>
           </tbody>

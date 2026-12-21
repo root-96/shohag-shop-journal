@@ -1,16 +1,11 @@
 import { computed, reactive, ref } from 'vue'
-import { STORAGE_KEYS } from '../utils/constants.js'
-import { todayIso } from '../utils/date.js'
-import { safeWriteStr } from '../utils/storage.js'
+import { makeUniqueItemId } from '../utils/ledger.js'
 
 export function createSettingsStore({
   db,
   saving,
   pinSessionDays,
-  verifiedPin,
-  appPin,
-  pinVerifiedDate,
-  pinExpiresOn,
+  applyPinUnlock,
   callBackend,
   applyServerData,
   persistLocal,
@@ -40,40 +35,49 @@ export function createSettingsStore({
       : db.settings.filter((s) => s.category === cat).length
   }
 
-  async function saveSettings() {
+  async function saveSettings(itemsOverride = null, toastMessage = 'সেটিংস সেভ হয়েছে') {
+    const itemsToSave = itemsOverride || db.settings
     saving.value = true
     try {
-      const remote = await callBackend('saveSettings', { items: db.settings })
+      const remote = await callBackend('saveSettings', { items: itemsToSave })
       if (remote) applyServerData(remote)
-      else persistLocal()
-      showToast('সেটিংস সেভ হয়েছে')
+      else {
+        if (itemsOverride) db.settings = itemsOverride
+        persistLocal()
+      }
+      showToast(toastMessage)
+      return true
     } catch (err) {
       showDialog({ title: 'Error', message: err.message || String(err), danger: true })
+      return false
     } finally {
       saving.value = false
     }
   }
 
-  function addSettingItem() {
-    if (!newItem.displayName || !newItem.unitPrice) return
-    const slug =
-      newItem.displayName
-        .replace(/[^a-zA-Z0-9]+/g, '_')
-        .replace(/^_|_$/g, '')
-        .toUpperCase() || Date.now()
-    db.settings.push({
-      itemId: `${newItem.category}_${slug}`.slice(0, 28),
+  async function addSettingItem() {
+    if (!newItem.displayName || !newItem.unitPrice) return false
+    const itemId = makeUniqueItemId(
+      newItem.category,
+      newItem.displayName,
+      db.settings.map((s) => s.itemId)
+    )
+    const nextItem = {
+      itemId,
       category: newItem.category,
       displayName: newItem.displayName,
       unitPrice: Number(newItem.unitPrice),
       active: true,
       sortOrder: db.settings.length + 1,
       note: newItem.note
-    })
-    newItem.displayName = ''
-    newItem.unitPrice = null
-    newItem.note = ''
-    saveSettings()
+    }
+    const ok = await saveSettings([...db.settings, nextItem], 'নতুন আইটেম যোগ হয়েছে')
+    if (ok) {
+      newItem.displayName = ''
+      newItem.unitPrice = null
+      newItem.note = ''
+    }
+    return ok
   }
 
   async function updateAppPin() {
@@ -93,15 +97,7 @@ export function createSettingsStore({
         persistLocal()
       }
       if (Number(pinSessionDays.value) <= 1) {
-        const now = todayIso()
-        verifiedPin.value = pinStr
-        appPin.value = pinStr
-        pinVerifiedDate.value = now
-        pinExpiresOn.value = now
-        safeWriteStr(STORAGE_KEYS.VERIFIED_PIN, pinStr)
-        safeWriteStr(STORAGE_KEYS.APP_PIN, pinStr)
-        safeWriteStr(STORAGE_KEYS.PIN_VERIFIED_DATE, now)
-        safeWriteStr(STORAGE_KEYS.PIN_EXPIRES_ON, now)
+        applyPinUnlock(pinStr, { unlockDays: 1 })
       }
       newPin.value = ''
       showToast('নতুন পিন সেভ হয়েছে')

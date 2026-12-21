@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, watch } from 'vue'
+import { onMounted, onUnmounted, watch } from 'vue'
 import { useAppStore } from './composables/useAppStore.js'
 import { setupDialogLightDismissFallback } from './utils/browser.js'
 import { STORAGE_KEYS } from './utils/constants.js'
@@ -21,103 +21,115 @@ import ConfirmDialog from './components/dialogs/ConfirmDialog.vue'
 const store = useAppStore()
 
 watch(
-  () => store.shopName.value,
+  () => store.shopName,
   (name) => {
     if (name && typeof document !== 'undefined') document.title = name
   },
   { immediate: true }
 )
 
+const cleanups = []
+
+function onStorage(e) {
+  if (e.key === STORAGE_KEYS.THEME) store.syncThemeFromStorage(e.newValue)
+  if (e.key === STORAGE_KEYS.MOBILE_TABLE_VIEW) {
+    store.mobileTableView = e.newValue === 'table' ? 'table' : 'cards'
+  }
+}
+
+function onWheel() {
+  const el = document.activeElement
+  if (el && el.tagName === 'INPUT' && el.type === 'number') el.blur()
+}
+
+function onOnline() {
+  store.isOnline = true
+}
+
+function onOffline() {
+  store.isOnline = false
+}
+
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible') store.refreshTodayDate()
+}
+
+function onBeforeInstallPrompt(e) {
+  e.preventDefault()
+  window.__deferredInstallPrompt = e
+  store.deferredInstallPrompt = e
+  store.scheduleInstallPopup(400, store.isGasHosted)
+}
+
+function onAppInstalled() {
+  store.clearInstallPopupTimer()
+  store.markInstallPromptSeen()
+  store.closeInstallModal()
+  store.deferredInstallPrompt = null
+  window.__deferredInstallPrompt = null
+  store.isStandalone = true
+  store.showToast('অ্যাপ ইনস্টল হয়েছে!')
+}
+
 onMounted(async () => {
   store.applyTheme()
   setupDialogLightDismissFallback()
 
-  if (store.darkMql) {
-    store.darkMql.addEventListener('change', (e) => {
-      store.systemTheme.value = e.matches ? 'dark' : 'light'
-      store.applyTheme()
-    })
-  }
-
-  window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEYS.THEME) {
-      store.themePref.value = e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'system'
-      store.applyTheme()
-    }
-    if (e.key === STORAGE_KEYS.MOBILE_TABLE_VIEW) {
-      store.mobileTableView.value = e.newValue === 'table' ? 'table' : 'cards'
-    }
-  })
-
-  document.addEventListener(
-    'wheel',
-    () => {
-      const el = document.activeElement
-      if (el && el.tagName === 'INPUT' && el.type === 'number') el.blur()
-    },
-    { passive: true }
-  )
-
-  window.addEventListener('online', () => {
-    store.isOnline.value = true
-  })
-  window.addEventListener('offline', () => {
-    store.isOnline.value = false
-  })
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') store.refreshTodayDate()
-  })
+  cleanups.push(store.bindSystemThemeListener())
+  window.addEventListener('storage', onStorage)
+  document.addEventListener('wheel', onWheel, { passive: true })
+  window.addEventListener('online', onOnline)
+  window.addEventListener('offline', onOffline)
+  document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('focus', store.refreshTodayDate)
+  window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+  window.addEventListener('appinstalled', onAppInstalled)
 
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault()
-    window.__deferredInstallPrompt = e
-    store.deferredInstallPrompt.value = e
-    store.scheduleInstallPopup(400, store.isGasHosted)
-  })
-
-  window.addEventListener('appinstalled', () => {
-    store.clearInstallPopupTimer()
-    store.markInstallPromptSeen()
-    store.closeInstallModal()
-    store.deferredInstallPrompt.value = null
-    window.__deferredInstallPrompt = null
-    store.isStandalone.value = true
-    store.showToast('অ্যাপ ইনস্টল হয়েছে!')
-  })
-
-  if (store.deferredInstallPrompt.value) {
+  if (store.deferredInstallPrompt) {
     store.scheduleInstallPopup(400, store.isGasHosted)
   } else {
     store.scheduleInstallPopup(1200, store.isGasHosted)
   }
 
-  if (store.allowLocalDemo && !store.effectiveApiUrl.value && store.db.config && !store.db.config.App_PIN) {
+  if (store.allowLocalDemo && !store.effectiveApiUrl && store.db.config && !store.db.config.App_PIN) {
     store.db.config.App_PIN = '1234'
   }
 
-  store.loadDateIntoForm(store.selectedDate.value)
+  store.loadDateIntoForm(store.selectedDate)
 
-  if (store.isUnlocked.value && (store.isGasHosted || store.effectiveApiUrl.value)) {
-    store.loadingLive.value = true
+  if (store.isUnlocked && (store.isGasHosted || store.effectiveApiUrl)) {
+    store.loadingLive = true
     try {
       const data = await store.callBackend('bootstrap')
       if (data) store.applyServerData(data)
     } catch (err) {
       store.showToast(err.message || 'Offline / sync failed', 'warning')
     } finally {
-      store.loadingLive.value = false
+      store.loadingLive = false
     }
   }
+})
+
+onUnmounted(() => {
+  store.clearInstallPopupTimer()
+  for (const fn of cleanups) fn()
+  cleanups.length = 0
+  window.removeEventListener('storage', onStorage)
+  document.removeEventListener('wheel', onWheel)
+  window.removeEventListener('online', onOnline)
+  window.removeEventListener('offline', onOffline)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  window.removeEventListener('focus', store.refreshTodayDate)
+  window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+  window.removeEventListener('appinstalled', onAppInstalled)
 })
 </script>
 
 <template>
-  <PinLockScreen v-if="!store.isUnlocked.value" />
+  <PinLockScreen v-if="!store.isUnlocked" />
 
   <template v-else>
-    <LoadingScreen v-if="store.loadingLive.value" />
+    <LoadingScreen v-if="store.loadingLive" />
 
     <template v-else>
       <TopBar />
@@ -126,10 +138,10 @@ onMounted(async () => {
       <main class="container-lg my-3">
         <AppTabs />
 
-        <DailyClosingTab v-show="store.activeTab.value === 'daily'" />
-        <CapitalTab v-show="store.activeTab.value === 'capital'" />
-        <ReportTab v-show="store.activeTab.value === 'history'" />
-        <SettingsTab v-show="store.activeTab.value === 'settings'" />
+        <DailyClosingTab v-show="store.activeTab === 'daily'" />
+        <CapitalTab v-show="store.activeTab === 'capital'" />
+        <ReportTab v-show="store.activeTab === 'history'" />
+        <SettingsTab v-show="store.activeTab === 'settings'" />
       </main>
 
       <MobileSaveDock />

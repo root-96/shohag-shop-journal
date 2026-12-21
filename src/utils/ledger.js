@@ -31,6 +31,45 @@ export function getVisibleItemsByCategory({
     .toSorted((a, b) => a.sortOrder - b.sortOrder)
 }
 
+export function sumCapital(capital, maxDate = '') {
+  let totalIn = 0
+  let totalOut = 0
+  for (const c of capital || []) {
+    if (maxDate && c.date > maxDate) continue
+    const amount = Number(c.amount || 0)
+    if (c.direction === 'IN') totalIn += amount
+    else if (c.direction === 'OUT') totalOut += amount
+  }
+  return { totalIn, totalOut, netInvest: totalIn - totalOut }
+}
+
+export function sortCapitalRows(rows) {
+  return [...(rows || [])].sort((a, b) =>
+    a.date === b.date
+      ? String(b.txnId || '').localeCompare(String(a.txnId || ''))
+      : String(b.date || '').localeCompare(String(a.date || ''))
+  )
+}
+
+export function makeUniqueItemId(category, displayName, existingIds = []) {
+  const taken = new Set(existingIds)
+  const slug =
+    String(displayName || '')
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .toUpperCase() || String(Date.now())
+  const base = `${category}_${slug}`.slice(0, 28)
+  if (!taken.has(base)) return base
+  let n = 2
+  while (n < 1000) {
+    const suffix = `_${n}`
+    const candidate = `${base.slice(0, 28 - suffix.length)}${suffix}`
+    if (!taken.has(candidate)) return candidate
+    n += 1
+  }
+  return `${category}_${Date.now()}`.slice(0, 28)
+}
+
 /**
  * Recompute journal rows dynamically from details + capital (guarantees identical math locally & offline).
  */
@@ -49,13 +88,7 @@ export function computeJournalRows(journal, details, capital) {
     const cashInHand = Number(j.cashInHand || 0)
     const totalAssets = mfsTotal + simTotal + cardsTotal + cashInHand
 
-    const totalIn = (capital || [])
-      .filter((c) => c.date <= j.date && c.direction === 'IN')
-      .reduce((s, c) => s + Number(c.amount || 0), 0)
-    const totalOut = (capital || [])
-      .filter((c) => c.date <= j.date && c.direction === 'OUT')
-      .reduce((s, c) => s + Number(c.amount || 0), 0)
-    const netInvest = totalIn - totalOut
+    const { totalIn, totalOut, netInvest } = sumCapital(capital, j.date)
     const overallProfitLoss = totalAssets - netInvest
     const dailyProfitLoss = idx === 0 ? overallProfitLoss : overallProfitLoss - prevOverall
     prevOverall = overallProfitLoss
@@ -78,12 +111,7 @@ export function computeJournalRows(journal, details, capital) {
 }
 
 export function computeSummaryKpis(capital, journalRows) {
-  const totalCapIn = (capital || [])
-    .filter((c) => c.direction === 'IN')
-    .reduce((s, c) => s + Number(c.amount || 0), 0)
-  const totalCapOut = (capital || [])
-    .filter((c) => c.direction === 'OUT')
-    .reduce((s, c) => s + Number(c.amount || 0), 0)
+  const { totalIn: totalCapIn, totalOut: totalCapOut } = sumCapital(capital)
   const latest = (journalRows || [])[0]
   return [
     { label: 'মোট ইনভেস্ট (Total In)', val: fmtMoney(totalCapIn), cls: '' },

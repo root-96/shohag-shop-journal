@@ -197,15 +197,7 @@ export function createAuthSyncStore({
         throw new Error('সার্ভার থেকে উত্তর আসতে দেরি হচ্ছে — আবার চেষ্টা করুন', { cause: err })
       }
       if (String(err.message || err).toLowerCase().includes('invalid pin')) {
-        pinVerifiedDate.value = ''
-        pinExpiresOn.value = ''
-        pinSessionDays.value = 1
-        verifiedPin.value = ''
-        safeRemove(STORAGE_KEYS.PIN_VERIFIED_DATE)
-        safeRemove(STORAGE_KEYS.PIN_EXPIRES_ON)
-        safeRemove(STORAGE_KEYS.PIN_DAYS)
-        safeRemove(STORAGE_KEYS.VERIFIED_PIN)
-        safeRemove(STORAGE_KEYS.LEGACY_PIN_TIER)
+        clearSessionState()
       }
       throw err
     }
@@ -316,10 +308,7 @@ export function createAuthSyncStore({
   return {
     isGasHosted,
     allowLocalDemo,
-    apiUrl,
     effectiveApiUrl,
-    appPin,
-    pinVerifiedDate,
     pinExpiresOn,
     pinSessionDays,
     verifiedPin,

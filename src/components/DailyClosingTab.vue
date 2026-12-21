@@ -1,6 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 import { useAppStore } from '../composables/useAppStore.js'
+import BrandIcon from './shared/BrandIcon.vue'
+import DateStepper from './shared/DateStepper.vue'
 
 const store = useAppStore()
 
@@ -10,14 +12,14 @@ const walletSections = computed(() => [
     title: 'MFS ওয়ালেট (বিকাশ / নগদ)',
     icon: 'fa-solid fa-wallet text-primary',
     cls: 'text-primary',
-    total: store.liveMfsTotal.value
+    total: store.liveMfsTotal
   },
   {
     cat: 'SIM',
     title: 'SIM লোড (Flexiload)',
     icon: 'fa-solid fa-sim-card text-success',
     cls: 'text-success',
-    total: store.liveSimTotal.value
+    total: store.liveSimTotal
   }
 ])
 </script>
@@ -26,26 +28,10 @@ const walletSections = computed(() => [
   <section role="tabpanel" aria-labelledby="tab-daily">
     <div class="ledger-card p-2 px-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
       <div class="d-flex align-items-center gap-2">
-        <button type="button" class="btn btn-sm btn-outline-secondary" @click="store.shiftDate(-1)" aria-label="Previous day">
-          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
-        </button>
-        <label class="date-picker-wrap" for="daily-date">
-          <i class="fa-regular fa-calendar me-1 text-secondary" aria-hidden="true"></i>
-          <span class="num fw-semibold">{{ store.fmtDate(store.selectedDate.value) }}</span>
-          <input
-            id="daily-date"
-            type="date"
-            v-model="store.selectedDate.value"
-            aria-label="Select closing date"
-            @click="store.openDatePicker($event)"
-          >
-        </label>
-        <button type="button" class="btn btn-sm btn-outline-secondary" @click="store.shiftDate(1)" aria-label="Next day">
-          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-        </button>
-        <span v-if="store.isTodayDate(store.selectedDate.value)" class="badge text-bg-primary">Today</span>
-        <span class="badge" :class="store.isSavedDay.value ? 'text-bg-success' : 'text-bg-secondary'">
-          {{ store.isSavedDay.value ? 'Saved' : 'New Entry' }}
+        <DateStepper id="daily-date" v-model="store.selectedDate" aria-label="Select closing date" />
+        <span v-if="store.isTodayDate(store.selectedDate)" class="badge text-bg-primary">Today</span>
+        <span class="badge" :class="store.isSavedDay ? 'text-bg-success' : 'text-bg-secondary'">
+          {{ store.isSavedDay ? 'Saved' : 'New Entry' }}
         </span>
       </div>
       <div class="d-flex gap-2">
@@ -70,16 +56,7 @@ const walletSections = computed(() => [
           </div>
           <div v-for="item in store.activeByCategory(sec.cat)" :key="item.itemId" class="ledger-row">
             <label :for="'bal-' + item.itemId" class="d-flex align-items-center gap-2 text-truncate mb-0">
-              <img
-                v-if="store.brandIcon(item.itemId)"
-                :src="store.brandIcon(item.itemId)"
-                alt=""
-                width="24"
-                height="24"
-                class="brand-icon"
-                @error="$event.target.style.display = 'none'"
-              >
-              <span v-else class="brand-dot" :style="{ background: store.brandColor(item.itemId) }"></span>
+              <BrandIcon :item-id="item.itemId" />
               <span class="text-truncate fw-medium">{{ item.displayName }}</span>
               <span v-if="!item.active" class="badge badge-subtle border flex-shrink-0">Inactive</span>
             </label>
@@ -107,21 +84,11 @@ const walletSections = computed(() => [
         <h2 class="h6 mb-0">
           <i class="fa-solid fa-ticket text-warning me-2" aria-hidden="true"></i>মিনিট কার্ড (পিস × রেট)
         </h2>
-        <span class="num fw-bold">{{ store.fmtMoney(store.liveCardsTotal.value) }}</span>
+        <span class="num fw-bold">{{ store.fmtMoney(store.liveCardsTotal) }}</span>
       </div>
       <div v-for="item in store.activeByCategory('CARD')" :key="item.itemId" class="ledger-row flex-wrap">
         <label :for="'qty-' + item.itemId" class="d-flex align-items-center gap-2 mb-0">
-          <img
-            v-if="store.brandIcon(item.itemId)"
-            :src="store.brandIcon(item.itemId)"
-            alt=""
-            width="24"
-            height="24"
-            class="brand-icon"
-            loading="lazy"
-            @error="$event.target.style.display = 'none'"
-          >
-          <span v-else class="brand-dot" :style="{ background: store.brandColor(item.itemId) }"></span>
+          <BrandIcon :item-id="item.itemId" lazy />
           <div>
             <div class="fw-medium lh-sm">
               {{ item.displayName }}
@@ -160,7 +127,7 @@ const walletSections = computed(() => [
             </button>
           </div>
           <div class="text-end num fw-bold" style="min-width:86px">
-            {{ store.fmtMoney((Number(store.formCardQty[item.itemId]) || 0) * item.unitPrice) }}
+            {{ store.fmtMoney((Number(store.formCardQty[item.itemId]) || 0) * Number(item.unitPrice || 0)) }}
           </div>
         </div>
       </div>
@@ -182,7 +149,7 @@ const walletSections = computed(() => [
               step="any"
               inputmode="decimal"
               class="form-control form-control-lg num fw-bold"
-              v-model.number="store.formCash.value"
+              v-model.number="store.formCash"
               placeholder="0"
             >
           </div>
@@ -193,7 +160,7 @@ const walletSections = computed(() => [
             id="daily-notes"
             type="text"
             class="form-control form-control-lg"
-            v-model.trim="store.formNotes.value"
+            v-model.trim="store.formNotes"
             placeholder="যেমন: দিনের বিশেষ হিসাব বা বাকি"
             enterkeyhint="done"
           >
@@ -203,9 +170,9 @@ const walletSections = computed(() => [
 
     <!-- Desktop Save Row -->
     <div class="d-none d-md-flex justify-content-end gap-2">
-      <button type="button" class="btn btn-success btn-lg px-4" :disabled="store.saving.value" @click="store.saveClosing">
-        <i class="fa-solid me-2" :class="store.saving.value ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
-        {{ store.saving.value ? 'Saving...' : 'Save Daily Closing' }}
+      <button type="button" class="btn btn-success btn-lg px-4" :disabled="store.saving" @click="store.saveClosing">
+        <i class="fa-solid me-2" :class="store.saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
+        {{ store.saving ? 'Saving...' : 'Save Daily Closing' }}
       </button>
     </div>
   </section>

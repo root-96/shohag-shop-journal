@@ -1,5 +1,7 @@
 <script setup>
 import { useAppStore } from '../composables/useAppStore.js'
+import DateStepper from './shared/DateStepper.vue'
+import MobileViewToggle from './shared/MobileViewToggle.vue'
 
 const store = useAppStore()
 </script>
@@ -16,26 +18,13 @@ const store = useAppStore()
             তারিখ
             <span v-if="store.isTodayDate(store.capForm.date)" class="badge text-bg-primary ms-1">Today</span>
           </label>
-          <div class="d-flex align-items-center gap-1">
-            <button type="button" class="btn btn-sm btn-outline-secondary" @click="store.shiftCapDate(-1)" aria-label="Previous day">
-              <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
-            </button>
-            <label class="date-picker-wrap flex-grow-1" for="cap-date">
-              <i class="fa-regular fa-calendar me-1 text-secondary" aria-hidden="true"></i>
-              <span class="num fw-semibold">{{ store.fmtDate(store.capForm.date) }}</span>
-              <input
-                id="cap-date"
-                type="date"
-                v-model="store.capForm.date"
-                required
-                aria-label="Capital transaction date"
-                @click="store.openDatePicker($event)"
-              >
-            </label>
-            <button type="button" class="btn btn-sm btn-outline-secondary" @click="store.shiftCapDate(1)" aria-label="Next day">
-              <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-            </button>
-          </div>
+          <DateStepper
+            id="cap-date"
+            v-model="store.capForm.date"
+            aria-label="Capital transaction date"
+            required
+            flex-fill
+          />
         </div>
         <div class="col-6 col-md-2">
           <label for="cap-dir" class="form-label small mb-1">ধরন (IN/OUT)</label>
@@ -82,7 +71,7 @@ const store = useAppStore()
           >
         </div>
         <div class="col-12 col-md-3">
-          <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold" :disabled="store.saving.value">
+          <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold" :disabled="store.saving">
             <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>যোগ করুন
           </button>
         </div>
@@ -93,22 +82,13 @@ const store = useAppStore()
       <div class="ledger-card-head d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h2 id="capital-table-title" class="h6 mb-0">লেনদেন তালিকা ({{ store.db.capital.length }})</h2>
         <div class="d-flex align-items-center gap-2">
-          <span class="num fw-bold">নিট ইনভেস্ট: {{ store.fmtMoney(store.totalCapIn.value - store.totalCapOut.value) }}</span>
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-secondary d-md-none"
-            @click="store.toggleMobileTableView"
-            :aria-pressed="store.mobileTableView.value === 'table'"
-            :aria-label="store.mobileTableView.value === 'cards' ? 'Switch to table view' : 'Switch to card view'"
-          >
-            <i class="fa-solid me-1" :class="store.mobileTableView.value === 'cards' ? 'fa-table' : 'fa-list'" aria-hidden="true"></i>
-            {{ store.mobileTableView.value === 'cards' ? 'Table' : 'Cards' }}
-          </button>
+          <span class="num fw-bold">নিট ইনভেস্ট: {{ store.fmtMoney(store.totalCapIn - store.totalCapOut) }}</span>
+          <MobileViewToggle />
         </div>
       </div>
       <div
         class="table-wrap"
-        :class="{ 'mobile-cards': store.mobileTableView.value === 'cards' }"
+        :class="{ 'mobile-cards': store.mobileTableView === 'cards' }"
         tabindex="0"
         role="region"
         aria-labelledby="capital-table-title"

@@ -1,6 +1,7 @@
 import { computed, reactive } from 'vue'
 import { CAPITAL_CHANNELS, CAPITAL_TYPES } from '../utils/constants.js'
-import { nowDateTime, shiftIsoDate } from '../utils/date.js'
+import { nowDateTime } from '../utils/date.js'
+import { sortCapitalRows, sumCapital } from '../utils/ledger.js'
 
 export function createCapitalStore({
   today,
@@ -21,20 +22,9 @@ export function createCapitalStore({
     note: ''
   })
 
-  const totalCapIn = computed(() =>
-    db.capital
-      .filter((c) => c.direction === 'IN')
-      .reduce((s, c) => s + Number(c.amount || 0), 0)
-  )
-  const totalCapOut = computed(() =>
-    db.capital
-      .filter((c) => c.direction === 'OUT')
-      .reduce((s, c) => s + Number(c.amount || 0), 0)
-  )
-
-  function shiftCapDate(days) {
-    capForm.date = shiftIsoDate(capForm.date, days)
-  }
+  const capitalTotals = computed(() => sumCapital(db.capital))
+  const totalCapIn = computed(() => capitalTotals.value.totalIn)
+  const totalCapOut = computed(() => capitalTotals.value.totalOut)
 
   async function addCapital() {
     if (!capForm.amount || capForm.amount <= 0) return
@@ -48,16 +38,19 @@ export function createCapitalStore({
             (m, c) => Math.max(m, parseInt((c.txnId.match(/\d+/) || [0])[0], 10)),
             0
           ) + 1
-        db.capital.unshift({
-          txnId: 'CAP-' + String(nextNum).padStart(3, '0'),
-          date: capForm.date,
-          direction: capForm.direction,
-          amount: Number(capForm.amount),
-          type: capForm.type,
-          channel: capForm.channel,
-          note: capForm.note,
-          createdAt: nowDateTime()
-        })
+        db.capital = sortCapitalRows([
+          ...db.capital,
+          {
+            txnId: 'CAP-' + String(nextNum).padStart(3, '0'),
+            date: capForm.date,
+            direction: capForm.direction,
+            amount: Number(capForm.amount),
+            type: capForm.type,
+            channel: capForm.channel,
+            note: capForm.note,
+            createdAt: nowDateTime()
+          }
+        ])
         persistLocal()
       }
       capForm.amount = null
@@ -101,7 +94,6 @@ export function createCapitalStore({
     capitalChannels: CAPITAL_CHANNELS,
     totalCapIn,
     totalCapOut,
-    shiftCapDate,
     addCapital,
     deleteCapital
   }

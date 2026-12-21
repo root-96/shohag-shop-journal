@@ -1,5 +1,6 @@
 <script setup>
 import { useAppStore } from '../composables/useAppStore.js'
+import BrandIcon from './shared/BrandIcon.vue'
 
 const store = useAppStore()
 </script>
@@ -15,9 +16,9 @@ const store = useAppStore()
               :key="cat"
               type="button"
               class="btn"
-              :class="store.settingsFilter.value === cat ? 'btn-success' : 'btn-outline-secondary'"
-              :aria-pressed="store.settingsFilter.value === cat"
-              @click="store.settingsFilter.value = cat"
+              :class="store.settingsFilter === cat ? 'btn-success' : 'btn-outline-secondary'"
+              :aria-pressed="store.settingsFilter === cat"
+              @click="store.settingsFilter = cat"
             >
               {{ cat }} ({{ store.countByCat(cat) }})
             </button>
@@ -29,12 +30,12 @@ const store = useAppStore()
               type="search"
               class="form-control form-control-sm"
               style="max-width:220px"
-              v-model.trim="store.settingsQuery.value"
+              v-model.trim="store.settingsQuery"
               placeholder="নাম দিয়ে খুঁজুন..."
               spellcheck="false"
               enterkeyhint="search"
             >
-            <button type="button" class="btn btn-sm btn-success text-nowrap" :disabled="store.saving.value" @click="store.saveSettings">
+            <button type="button" class="btn btn-sm btn-success text-nowrap" :disabled="store.saving" @click="store.saveSettings()">
               <i class="fa-solid fa-check me-1" aria-hidden="true"></i>Save Settings
             </button>
           </div>
@@ -43,7 +44,7 @@ const store = useAppStore()
     </div>
 
     <div class="ledger-card mb-3">
-      <div v-for="s in store.filteredSettings.value" :key="s.itemId" class="ledger-row">
+      <div v-for="s in store.filteredSettings" :key="s.itemId" class="ledger-row">
         <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
           <div class="form-check form-switch mb-0">
             <input
@@ -54,17 +55,7 @@ const store = useAppStore()
               :aria-label="'Toggle ' + s.displayName"
             >
           </div>
-          <img
-            v-if="store.brandIcon(s.itemId)"
-            :src="store.brandIcon(s.itemId)"
-            alt=""
-            width="24"
-            height="24"
-            class="brand-icon"
-            loading="lazy"
-            @error="$event.target.style.display = 'none'"
-          >
-          <span v-else class="brand-dot" :style="{ background: store.brandColor(s.itemId) }"></span>
+          <BrandIcon :item-id="s.itemId" lazy />
           <label :for="'sw-' + s.itemId" class="min-w-0 mb-0">
             <div class="fw-semibold text-truncate">
               {{ s.displayName }}
@@ -164,13 +155,13 @@ const store = useAppStore()
             spellcheck="false"
             autocapitalize="none"
             class="form-control form-control-sm num"
-            v-model.trim="store.newPin.value"
+            v-model.trim="store.newPin"
             placeholder="নতুন ৪-৮ সংখ্যার পিন"
             required
           >
         </div>
         <div class="col-5 col-sm-3">
-          <button type="submit" class="btn btn-sm btn-outline-secondary w-100" :disabled="store.saving.value">
+          <button type="submit" class="btn btn-sm btn-outline-secondary w-100" :disabled="store.saving">
             Update PIN
           </button>
         </div>
@@ -188,15 +179,15 @@ const store = useAppStore()
             <i class="fa-solid fa-circle-half-stroke me-1" aria-hidden="true"></i>থিম (Appearance)
           </h2>
           <small class="text-secondary">
-            System ({{ store.systemTheme.value === 'dark' ? 'Dark' : 'Light' }}) অথবা নির্দিষ্ট থিম বেছে নিন
+            System ({{ store.systemTheme === 'dark' ? 'Dark' : 'Light' }}) অথবা নির্দিষ্ট থিম বেছে নিন
           </small>
         </div>
         <div class="btn-group btn-group-sm" role="group" aria-label="Color theme">
           <button
             type="button"
             class="btn"
-            :class="store.themePref.value === 'system' ? 'btn-success' : 'btn-outline-secondary'"
-            :aria-pressed="store.themePref.value === 'system'"
+            :class="store.themePref === 'system' ? 'btn-success' : 'btn-outline-secondary'"
+            :aria-pressed="store.themePref === 'system'"
             @click="store.setTheme('system')"
           >
             <i class="fa-solid fa-desktop me-1" aria-hidden="true"></i>System
@@ -204,8 +195,8 @@ const store = useAppStore()
           <button
             type="button"
             class="btn"
-            :class="store.themePref.value === 'light' ? 'btn-success' : 'btn-outline-secondary'"
-            :aria-pressed="store.themePref.value === 'light'"
+            :class="store.themePref === 'light' ? 'btn-success' : 'btn-outline-secondary'"
+            :aria-pressed="store.themePref === 'light'"
             @click="store.setTheme('light')"
           >
             <i class="fa-solid fa-sun me-1" aria-hidden="true"></i>Light
@@ -213,8 +204,8 @@ const store = useAppStore()
           <button
             type="button"
             class="btn"
-            :class="store.themePref.value === 'dark' ? 'btn-success' : 'btn-outline-secondary'"
-            :aria-pressed="store.themePref.value === 'dark'"
+            :class="store.themePref === 'dark' ? 'btn-success' : 'btn-outline-secondary'"
+            :aria-pressed="store.themePref === 'dark'"
             @click="store.setTheme('dark')"
           >
             <i class="fa-solid fa-moon me-1" aria-hidden="true"></i>Dark

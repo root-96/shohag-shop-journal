@@ -17,20 +17,20 @@ onMounted(() => {
         <i class="fa-solid fa-mobile-screen-button me-2 text-success" aria-hidden="true"></i>অ্যাপ ইনস্টল করুন (Install App)
       </h1>
       <form method="dialog">
-        <button type="submit" value="cancel" class="btn-close" aria-label="Close" @click="store.closeInstallModal"></button>
+        <button type="submit" value="cancel" class="btn-close" aria-label="Close"></button>
       </form>
     </div>
     <div class="p-3">
       <div class="d-flex align-items-center gap-3 mb-3">
         <img :src="'./icons/icon-192.png'" alt="" width="48" height="48" class="rounded-3 border flex-shrink-0">
         <div>
-          <div class="fw-bold">{{ store.shopName.value }}</div>
+          <div class="fw-bold">{{ store.shopName }}</div>
           <p class="small text-secondary mb-0">
             হোম স্ক্রিনে শর্টকাট যোগ করে সরাসরি অ্যাপের মতো ব্যবহার করুন — সব হিসাব লাইভ Google Sheet-এ থাকবে (কোনো ডাটা ক্যাশ হবে না)।
           </p>
         </div>
       </div>
-      <div v-if="store.canInstallPwa.value" class="d-flex gap-2">
+      <div v-if="store.canInstallPwa" class="d-flex gap-2">
         <button type="button" class="btn btn-sm btn-success flex-grow-1 fw-semibold" @click="store.installPwa">
           <i class="fa-solid fa-download me-1" aria-hidden="true"></i>অ্যাপ ইনস্টল করুন (Install App)
         </button>

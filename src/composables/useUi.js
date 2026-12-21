@@ -50,6 +50,21 @@ export function createUiStore() {
     setTheme(target === systemTheme.value ? 'system' : target)
   }
 
+  function syncThemeFromStorage(val) {
+    themePref.value = val === 'light' || val === 'dark' ? val : 'system'
+    applyTheme()
+  }
+
+  function bindSystemThemeListener() {
+    if (!darkMql) return () => {}
+    const onChange = (e) => {
+      systemTheme.value = e.matches ? 'dark' : 'light'
+      applyTheme()
+    }
+    darkMql.addEventListener('change', onChange)
+    return () => darkMql.removeEventListener('change', onChange)
+  }
+
   // Mobile Cards / Table view preference (persisted)
   const mobileTableView = ref(safeReadStr(STORAGE_KEYS.MOBILE_TABLE_VIEW, 'cards') === 'table' ? 'table' : 'cards')
   function toggleMobileTableView() {
@@ -176,12 +191,17 @@ export function createUiStore() {
     closeInstallModal()
     const promptEvt = deferredInstallPrompt.value
     if (!promptEvt) return
-    promptEvt.prompt()
-    const choice = await promptEvt.userChoice.catch(() => ({ outcome: 'dismissed' }))
-    deferredInstallPrompt.value = null
-    if (typeof window !== 'undefined') window.__deferredInstallPrompt = null
-    if (choice && choice.outcome === 'accepted') {
-      showToast('অ্যাপ ইনস্টল হচ্ছে...')
+    try {
+      await promptEvt.prompt()
+      const choice = await promptEvt.userChoice.catch(() => ({ outcome: 'dismissed' }))
+      if (choice && choice.outcome === 'accepted') {
+        showToast('অ্যাপ ইনস্টল হচ্ছে...')
+      }
+    } catch {
+      // Prompt may have been invalidated by the browser
+    } finally {
+      deferredInstallPrompt.value = null
+      if (typeof window !== 'undefined') window.__deferredInstallPrompt = null
     }
   }
 
@@ -203,13 +223,14 @@ export function createUiStore() {
     activeTab,
     tabs: TABS,
     dialogRefs,
-    darkMql,
     systemTheme,
     themePref,
     resolvedTheme,
     applyTheme,
     setTheme,
     toggleTheme,
+    syncThemeFromStorage,
+    bindSystemThemeListener,
     mobileTableView,
     toggleMobileTableView,
     toastState,

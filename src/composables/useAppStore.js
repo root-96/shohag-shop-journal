@@ -1,8 +1,7 @@
-import { ref } from 'vue'
-import { openDatePicker } from '../utils/browser.js'
+import { reactive, ref } from 'vue'
 import { APP_RELEASE_DATE, APP_VERSION } from '../utils/constants.js'
 import { fmtDate, isTodayDate as checkIsToday, todayIso } from '../utils/date.js'
-import { brandColor, brandIcon, fmtMoney, fmtSigned } from '../utils/format.js'
+import { fmtMoney, fmtSigned } from '../utils/format.js'
 import { createAuthSyncStore } from './useAuthSync.js'
 import { createCapitalStore } from './useCapital.js'
 import { createJournalStore } from './useJournal.js'
@@ -57,10 +56,7 @@ export function useAppStore() {
     db: auth.db,
     saving: auth.saving,
     pinSessionDays: auth.pinSessionDays,
-    verifiedPin: auth.verifiedPin,
-    appPin: auth.appPin,
-    pinVerifiedDate: auth.pinVerifiedDate,
-    pinExpiresOn: auth.pinExpiresOn,
+    applyPinUnlock: auth.applyPinUnlock,
     callBackend: auth.callBackend,
     applyServerData: auth.applyServerData,
     persistLocal: auth.persistLocal,
@@ -77,7 +73,7 @@ export function useAppStore() {
     if (nowDate !== today.value) today.value = nowDate
   }
 
-  storeInstance = {
+  storeInstance = reactive({
     APP_VERSION,
     APP_RELEASE_DATE,
     today,
@@ -86,15 +82,12 @@ export function useAppStore() {
     fmtDate,
     fmtMoney,
     fmtSigned,
-    brandColor,
-    brandIcon,
-    openDatePicker,
     ...ui,
     ...auth,
     ...journal,
     ...capital,
     ...settings
-  }
+  })
 
   return storeInstance
 }

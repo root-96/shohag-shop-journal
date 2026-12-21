@@ -1,7 +1,7 @@
 export const DEFAULT_API_URL =
   'https://script.google.com/macros/s/AKfycbwoUHCj43tnos5YlHTy5dVlaLvXkGvayd3wo-dvzNHE8e7BdANQFlkW6Hfe8mxYj6E42A/exec'
 
-export const APP_VERSION = 'v2.0.0'
+export const APP_VERSION = 'v2.0.1'
 export const APP_RELEASE_DATE = '21/12/2026'
 export const DEFAULT_SHOP_NAME = 'বিসমিল্লাহ টেলিকম'
 export const DEFAULT_CURRENCY = '৳'

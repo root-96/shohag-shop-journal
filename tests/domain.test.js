@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest'
+import { addMonthsIso, fmtDate, isTodayDate, shiftIsoDate } from '../src/utils/date.js'
+import { brandColor, brandIcon, fmtMoney, fmtSigned } from '../src/utils/format.js'
+import {
+  buildClosingPayload,
+  buildWhatsAppSummary,
+  computeJournalRows,
+  computeSummaryKpis,
+  getSavedNonZeroIdsForDate,
+  getVisibleItemsByCategory
+} from '../src/utils/ledger.js'
+import { SEED_DB } from '../src/utils/demo.js'
+
+describe('date utils', () => {
+  it('formats ISO strings strictly as DD/MM/YYYY without swapping day/month', () => {
+    expect(fmtDate('2026-12-21')).toBe('21/12/2026')
+    expect(fmtDate('2026-12-06')).toBe('06/12/2026')
+    expect(fmtDate('2026-12-06T00:00:00.000Z')).toBe('06/12/2026')
+    expect(fmtDate('06/12/2026')).toBe('06/12/2026')
+    expect(fmtDate('')).toBe('')
+  })
+
+  it('shifts ISO dates and adds months safely across month boundaries', () => {
+    expect(shiftIsoDate('2026-12-31', 1)).toBe('2027-01-01')
+    expect(shiftIsoDate('2026-12-01', -1)).toBe('2026-11-30')
+    expect(addMonthsIso('2026-01-31', 1)).toBe('2026-02-28')
+    expect(addMonthsIso('2026-12-10', 1)).toBe('2027-01-10')
+  })
+
+  it('checks isTodayDate accurately', () => {
+    expect(isTodayDate('2026-12-21', '2026-12-21')).toBe(true)
+    expect(isTodayDate('2026-12-20', '2026-12-21')).toBe(false)
+    expect(isTodayDate('', '2026-12-21')).toBe(false)
+  })
+})
+
+describe('format utils', () => {
+  it('formats Taka amounts and signed profit/loss', () => {
+    expect(fmtMoney(1234.5)).toBe('৳1,234.50')
+    expect(fmtMoney(0)).toBe('৳0.00')
+    expect(fmtSigned(500)).toBe('+৳500.00')
+    expect(fmtSigned(-250)).toBe('-৳250.00')
+  })
+
+  it('resolves known brand icons and fallback colors', () => {
+    expect(brandIcon('MFS_BKASH')).toBe('./icons/bkash.png')
+    expect(brandIcon('CARD_AIRTEL_19')).toBe('./icons/airtel.png')
+    expect(brandIcon('MFS_UNKNOWN_WALLET')).toBe('')
+    expect(brandColor('MFS_BKASH')).toBe('#E2136E')
+    expect(brandColor('CUSTOM_ITEM')).toBe('#0F766E')
+  })
+})
+
+describe('ledger math & historical inactive items', () => {
+  it('computes journal rows and P/L accurately from SEED_DB', () => {
+    const rows = computeJournalRows(SEED_DB.journal, SEED_DB.details, SEED_DB.capital)
+    expect(rows).toHaveLength(2)
+    // Latest first: 2026-12-06
+    expect(rows[0].date).toBe('2026-12-06')
+    expect(rows[0].mfsTotal).toBe(77500)
+    expect(rows[0].simTotal).toBe(21200)
+    expect(rows[0].cardsTotal).toBe(861)
+    expect(rows[0].cashInHand).toBe(21859)
+    expect(rows[0].totalAssets).toBe(121420)
+    expect(rows[0].netInvest).toBe(119500)
+    expect(rows[0].overallProfitLoss).toBe(1920)
+    // Day 1: 2026-12-05
+    expect(rows[1].date).toBe('2026-12-05')
+    expect(rows[1].totalAssets).toBe(100850)
+    expect(rows[1].netInvest).toBe(100000)
+    expect(rows[1].overallProfitLoss).toBe(850)
+    expect(rows[0].dailyProfitLoss).toBe(1070)
+  })
+
+  it('computes summary KPIs cleanly', () => {
+    const rows = computeJournalRows(SEED_DB.journal, SEED_DB.details, SEED_DB.capital)
+    const kpis = computeSummaryKpis(SEED_DB.capital, rows)
+    expect(kpis).toHaveLength(4)
+    expect(kpis[0].val).toBe('৳120,000.00')
+    expect(kpis[1].val).toBe('৳500.00')
+    expect(kpis[2].val).toBe('৳121,420.00')
+    expect(kpis[3].val).toBe('+৳1,920.00')
+    expect(kpis[3].cls).toBe('text-profit')
+  })
+
+  it('keeps deactivated items visible on historical dates when non-zero', () => {
+    const deactivatedSettings = SEED_DB.settings.map((s) =>
+      s.itemId === 'MFS_BKASH' ? { ...s, active: false } : s
+    )
+    const savedIds = getSavedNonZeroIdsForDate(SEED_DB.details, '2026-12-06')
+    const visible = getVisibleItemsByCategory({
+      settings: deactivatedSettings,
+      cat: 'MFS',
+      savedNonZeroIds: savedIds,
+      formBalances: {},
+      formCardQty: {}
+    })
+    expect(visible.some((it) => it.itemId === 'MFS_BKASH')).toBe(true)
+
+    const emptyDayIds = getSavedNonZeroIdsForDate(SEED_DB.details, '2026-12-21')
+    const visibleToday = getVisibleItemsByCategory({
+      settings: deactivatedSettings,
+      cat: 'MFS',
+      savedNonZeroIds: emptyDayIds,
+      formBalances: {},
+      formCardQty: {}
+    })
+    expect(visibleToday.some((it) => it.itemId === 'MFS_BKASH')).toBe(false)
+  })
+
+  it('converts blank string inputs to 0 in closing payload', () => {
+    const payload = buildClosingPayload({
+      date: '2026-12-21',
+      mfsItems: [{ itemId: 'MFS_BKASH', displayName: 'বিকাশ (bKash)' }],
+      simItems: [{ itemId: 'SIM_GP', displayName: 'GP' }],
+      cardItems: [{ itemId: 'CARD_GP_29', displayName: 'GP 29', unitPrice: 29 }],
+      formBalances: { MFS_BKASH: '', SIM_GP: 500 },
+      formCardQty: { CARD_GP_29: '' },
+      formCash: '',
+      formNotes: 'test'
+    })
+    expect(payload.cashInHand).toBe(0)
+    expect(payload.items[0].unitRate).toBe(0)
+    expect(payload.items[1].unitRate).toBe(500)
+    expect(payload.items[2].qty).toBe(0)
+  })
+
+  it('formats WhatsApp summary with DD/MM/YYYY date', () => {
+    const text = buildWhatsAppSummary({
+      shopName: 'বিসমিল্লাহ টেলিকম',
+      date: '2026-12-21',
+      mfsTotal: 1000,
+      simTotal: 500,
+      cardsTotal: 200,
+      cashInHand: 300,
+      totalAssets: 2000,
+      netInvest: 1500,
+      overallPL: 500,
+      dailyPL: 100
+    })
+    expect(text).toContain('*বিসমিল্লাহ টেলিকম* — 21/12/2026')
+    expect(text).toContain('*Total Assets:* ৳2,000.00')
+    expect(text).toContain('Overall P/L: +৳500.00')
+  })
+})

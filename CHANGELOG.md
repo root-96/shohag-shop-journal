@@ -2,6 +2,10 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v2.0.0] - 2026-12-21
+### Changed
+- **Vue 3 SFC + Vite + pnpm Rebuild:** Rebuilt the app into modular Vue 3 Single File Components (`src/components/`, `src/composables/`, `src/utils/`), moved static PWA assets/icons to `public/` and Apps Script backend to `apps-script/Code.gs`, bundled `vue`, `bootstrap`, and `@fortawesome/fontawesome-free` locally with Vite (zero JS/CSS CDN dependencies), added Vitest unit/store tests (`tests/`), and switched GitHub Pages deployment to local build + `gh-pages -d dist`.
+
 ## [v1.8.4] - 2026-12-20
 ### Changed
 - Updated shop name to `বিসমিল্লাহ টেলিকম` across Google Sheet, web UI, and PWA manifest.

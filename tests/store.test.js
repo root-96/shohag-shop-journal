@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STORAGE_KEYS } from '../src/utils/constants.js'
 
 describe('useAppStore integration', () => {
@@ -13,6 +13,11 @@ describe('useAppStore integration', () => {
       removeEventListener: vi.fn()
     }))
     vi.resetModules()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   it('supports blank-for-zero stepping, theme toggle reverting to system, and mobile view persistence', async () => {
@@ -87,5 +92,141 @@ describe('useAppStore integration', () => {
     expect(store.db.settings.some((s) => s.displayName === 'GP 59')).toBe(true)
     expect(store.newItem.displayName).toBe('')
     expect(store.newItem.unitPrice).toBeNull()
+  })
+
+  it('rejects non-OK HTTP responses cleanly in callBackend', async () => {
+    localStorage.setItem(STORAGE_KEYS.API_URL, 'https://example.com/exec')
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({})
+    })
+    const { useAppStore } = await import('../src/composables/useAppStore.js')
+    const store = useAppStore()
+
+    await expect(store.callBackend('bootstrap')).rejects.toThrow('Server error (HTTP 500)')
+    fetchSpy.mockRestore()
+  })
+
+  it('exposes cached visible items, category counts, and loads initial form automatically', async () => {
+    localStorage.setItem(STORAGE_KEYS.API_URL, '')
+    const { useAppStore } = await import('../src/composables/useAppStore.js')
+    const store = useAppStore()
+
+    expect(store.visibleMfsItems.length).toBeGreaterThan(0)
+    expect(store.visibleCardItems.length).toBeGreaterThan(0)
+    expect(store.categoryCounts.ALL).toBe(store.db.settings.length)
+    expect(
+      store.categoryCounts.MFS + store.categoryCounts.SIM + store.categoryCounts.CARD
+    ).toBe(store.db.settings.length)
+    // Immediate watch populated blank-for-zero entries for all active items
+    expect(Object.keys(store.formBalances).length).toBeGreaterThan(0)
+    expect(Object.keys(store.formCardQty).length).toBeGreaterThan(0)
+  })
+
+  it('rolls selectedDate and capForm.date forward across midnight, preserves historical dates, and clears db on expiry', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-23T23:55:00'))
+    localStorage.setItem(STORAGE_KEYS.API_URL, 'https://example.com/exec')
+    const { useAppStore } = await import('../src/composables/useAppStore.js')
+    const store = useAppStore()
+
+    store.applyServerData({
+      config: { Shop_Name: 'Test' },
+      settings: [{ itemId: 'MFS_BKASH', category: 'MFS', displayName: 'bKash', unitPrice: 1, active: true, sortOrder: 1 }],
+      capital: [],
+      details: [],
+      journal: [{ date: '2026-12-23', cashInHand: 500, notes: '' }]
+    })
+    store.applyPinUnlock('1234', { unlockDays: 1 })
+    expect(store.isUnlocked).toBe(true)
+    expect(store.selectedDate).toBe('2026-12-23')
+    expect(store.capForm.date).toBe('2026-12-23')
+
+    // Advance past midnight -> both dates roll forward and expired session wipes in-memory db
+    vi.setSystemTime(new Date('2026-12-24T00:05:00'))
+    store.refreshTodayDate()
+    expect(store.today).toBe('2026-12-24')
+    expect(store.selectedDate).toBe('2026-12-24')
+    expect(store.capForm.date).toBe('2026-12-24')
+    expect(store.isUnlocked).toBe(false)
+    expect(store.db.journal).toHaveLength(0)
+
+    // Historical selectedDate is preserved on another day rollover
+    store.selectedDate = '2026-12-05'
+    vi.setSystemTime(new Date('2026-12-25T00:05:00'))
+    store.refreshTodayDate()
+    expect(store.today).toBe('2026-12-25')
+    expect(store.selectedDate).toBe('2026-12-05')
+    expect(store.capForm.date).toBe('2026-12-25')
+  })
+
+  it('preserves stored API URL when connectSheet fails and clears draftPin on lockNow', async () => {
+    const goodUrl = 'https://good.example.com/exec'
+    const badUrl = 'https://bad.example.com/exec'
+    localStorage.setItem(STORAGE_KEYS.API_URL, goodUrl)
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({})
+    })
+    const { useAppStore } = await import('../src/composables/useAppStore.js')
+    const store = useAppStore()
+
+    store.draftApiUrl = badUrl
+    store.draftPin = '9999'
+    await store.connectSheet()
+    expect(localStorage.getItem(STORAGE_KEYS.API_URL)).toBe(goodUrl)
+    expect(store.effectiveApiUrl).toBe(goodUrl)
+
+    store.lockNow()
+    expect(store.draftPin).toBe('')
+  })
+
+  it('ignores duplicate addCapital calls while saving is in flight', async () => {
+    localStorage.setItem(STORAGE_KEYS.API_URL, '')
+    const { useAppStore } = await import('../src/composables/useAppStore.js')
+    const store = useAppStore()
+
+    const beforeCount = store.db.capital.length
+    store.capForm.amount = 1000
+    store.saving = true
+    await store.addCapital()
+    expect(store.db.capital.length).toBe(beforeCount)
+    store.saving = false
+    await store.addCapital()
+    expect(store.db.capital.length).toBe(beforeCount + 1)
+  })
+
+  it('handles re-entrant showDialog without resolving the new dialog early', async () => {
+    const { useAppStore } = await import('../src/composables/useAppStore.js')
+    const store = useAppStore()
+
+    const dlg = document.createElement('dialog')
+    dlg.open = false
+    dlg.returnValue = ''
+    dlg.showModal = function () {
+      this.open = true
+    }
+    dlg.close = function (val = '') {
+      if (val !== undefined) this.returnValue = val
+      this.open = false
+      this.dispatchEvent(new Event('close'))
+    }
+    store.dialogRefs.confirm = dlg
+
+    const first = store.showDialog({ title: 'First', message: 'One', confirmText: 'OK' })
+    const second = store.showDialog({ title: 'Second', message: 'Two', confirmText: 'Yes' })
+    expect(await first).toBe(false)
+
+    let secondSettled = false
+    second.then(() => {
+      secondSettled = true
+    })
+    await Promise.resolve()
+    expect(secondSettled).toBe(false)
+
+    dlg.close('confirm')
+    expect(await second).toBe(true)
   })
 })

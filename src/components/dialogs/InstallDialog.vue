@@ -1,17 +1,21 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, useTemplateRef } from 'vue'
 import { useAppStore } from '../../composables/useAppStore.js'
 
 const store = useAppStore()
-const dlg = ref(null)
+const dlg = useTemplateRef('dialogEl')
 
 onMounted(() => {
   store.dialogRefs.install = dlg.value
 })
+
+onUnmounted(() => {
+  if (store.dialogRefs.install === dlg.value) store.dialogRefs.install = null
+})
 </script>
 
 <template>
-  <dialog ref="dlg" id="installModal" class="native-dialog" closedby="any" aria-labelledby="install-dialog-title">
+  <dialog ref="dialogEl" id="installModal" class="native-dialog" closedby="any" aria-labelledby="install-dialog-title">
     <div class="p-3 border-bottom d-flex align-items-center justify-content-between gap-2">
       <h1 id="install-dialog-title" class="h5 mb-0 fw-bold">
         <i class="fa-solid fa-mobile-screen-button me-2 text-success" aria-hidden="true"></i>অ্যাপ ইনস্টল করুন (Install App)

@@ -1,13 +1,13 @@
-import { computed, reactive, ref } from 'vue'
+import { computed, markRaw, reactive, shallowRef } from 'vue'
 import { STORAGE_KEYS, TABS } from '../utils/constants.js'
 import { isRunningStandalone } from '../utils/browser.js'
 import { safeReadStr, safeRemove, safeWriteStr } from '../utils/storage.js'
 
 export function createUiStore() {
-  const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true)
-  const activeTab = ref('daily')
+  const isOnline = shallowRef(typeof navigator !== 'undefined' ? navigator.onLine : true)
+  const activeTab = shallowRef('daily')
 
-  const dialogRefs = reactive({
+  const dialogRefs = markRaw({
     connect: null,
     install: null,
     confirm: null,
@@ -19,14 +19,14 @@ export function createUiStore() {
     typeof window !== 'undefined' && window.matchMedia
       ? window.matchMedia('(prefers-color-scheme: dark)')
       : null
-  const systemTheme = ref(darkMql?.matches ? 'dark' : 'light')
+  const systemTheme = shallowRef(darkMql?.matches ? 'dark' : 'light')
 
   function readStoredTheme() {
     const v = safeReadStr(STORAGE_KEYS.THEME, '')
     return v === 'light' || v === 'dark' ? v : 'system'
   }
 
-  const themePref = ref(readStoredTheme())
+  const themePref = shallowRef(readStoredTheme())
   const resolvedTheme = computed(() =>
     themePref.value === 'system' ? systemTheme.value : themePref.value
   )
@@ -66,7 +66,7 @@ export function createUiStore() {
   }
 
   // Mobile Cards / Table view preference (persisted)
-  const mobileTableView = ref(safeReadStr(STORAGE_KEYS.MOBILE_TABLE_VIEW, 'cards') === 'table' ? 'table' : 'cards')
+  const mobileTableView = shallowRef(safeReadStr(STORAGE_KEYS.MOBILE_TABLE_VIEW, 'cards') === 'table' ? 'table' : 'cards')
   function toggleMobileTableView() {
     mobileTableView.value = mobileTableView.value === 'cards' ? 'table' : 'cards'
     safeWriteStr(STORAGE_KEYS.MOBILE_TABLE_VIEW, mobileTableView.value)
@@ -104,6 +104,10 @@ export function createUiStore() {
     }, 2400)
   }
 
+  function clearToastTimer() {
+    clearTimeout(toastTimer)
+  }
+
   // Native confirmation / alert <dialog>
   const confirmState = reactive({
     title: '',
@@ -112,28 +116,49 @@ export function createUiStore() {
     cancelText: '',
     danger: false
   })
+  let activeDialogResolve = null
+  let activeDialogHandler = null
 
   function showDialog({ title, message, confirmText = 'ঠিক আছে', cancelText = '', danger = false }) {
     const dlg = dialogRefs.confirm
     if (!dlg) return Promise.resolve(false)
+    if (activeDialogHandler) {
+      dlg.removeEventListener('close', activeDialogHandler)
+      activeDialogHandler = null
+    }
+    if (activeDialogResolve) {
+      const prevResolve = activeDialogResolve
+      activeDialogResolve = null
+      prevResolve(false)
+    }
+    if (dlg.open) dlg.close()
+    dlg.returnValue = ''
+
     confirmState.title = title
     confirmState.message = message
     confirmState.confirmText = confirmText
     confirmState.cancelText = cancelText
     confirmState.danger = danger
     return new Promise((resolve) => {
+      activeDialogResolve = resolve
       const onClose = () => {
+        if (dlg.open) return
+        dlg.removeEventListener('close', onClose)
+        if (activeDialogHandler === onClose) activeDialogHandler = null
         const val = dlg.returnValue
         dlg.returnValue = ''
+        if (activeDialogResolve === resolve) activeDialogResolve = null
         resolve(val === 'confirm')
       }
-      dlg.addEventListener('close', onClose, { once: true })
+      activeDialogHandler = onClose
+      dlg.addEventListener('close', onClose)
       dlg.showModal()
     })
   }
 
   function openConnectModal() {
-    dialogRefs.connect?.showModal()
+    const dlg = dialogRefs.connect
+    if (dlg && !dlg.open) dlg.showModal()
   }
 
   function closeConnectModal() {
@@ -145,13 +170,13 @@ export function createUiStore() {
   }
 
   // PWA install prompt (one-time popup)
-  const deferredInstallPrompt = ref(
+  const deferredInstallPrompt = shallowRef(
     typeof window !== 'undefined' ? window.__deferredInstallPrompt || null : null
   )
-  const installPromptSeen = ref(safeReadStr(STORAGE_KEYS.INSTALL_PROMPT_SEEN, '') === 'true')
+  const installPromptSeen = shallowRef(safeReadStr(STORAGE_KEYS.INSTALL_PROMPT_SEEN, '') === 'true')
   const isIos =
     typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent || '')
-  const isStandalone = ref(isRunningStandalone())
+  const isStandalone = shallowRef(isRunningStandalone())
   const canInstallPwa = computed(() => Boolean(deferredInstallPrompt.value) && !isStandalone.value)
   let installPopupTimer = null
 
@@ -236,6 +261,7 @@ export function createUiStore() {
     toastState,
     toastIcon,
     showToast,
+    clearToastTimer,
     confirmState,
     showDialog,
     openConnectModal,

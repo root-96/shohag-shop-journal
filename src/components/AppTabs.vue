@@ -12,6 +12,7 @@ const store = useAppStore()
       type="button"
       role="tab"
       :id="'tab-' + t.id"
+      :aria-controls="'panel-' + t.id"
       :aria-selected="store.activeTab === t.id"
       :tabindex="store.activeTab === t.id ? 0 : -1"
       class="nav-link text-nowrap"

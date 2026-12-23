@@ -1,5 +1,7 @@
 <script setup>
 import { useAppStore } from '../composables/useAppStore.js'
+import { fmtDate } from '../utils/date.js'
+import { fmtMoney } from '../utils/format.js'
 import DateStepper from './shared/DateStepper.vue'
 import MobileViewToggle from './shared/MobileViewToggle.vue'
 
@@ -7,7 +9,7 @@ const store = useAppStore()
 </script>
 
 <template>
-  <section role="tabpanel" aria-labelledby="tab-capital">
+  <section id="panel-capital" role="tabpanel" aria-labelledby="tab-capital">
     <div class="ledger-card p-3 mb-3">
       <h2 class="h6 fw-bold mb-3">
         <i class="fa-solid fa-arrow-right-arrow-left text-primary me-2" aria-hidden="true"></i>ইনভেস্ট যোগ বা উত্তোলন / খরচ (Capital In / Out)
@@ -82,7 +84,7 @@ const store = useAppStore()
       <div class="ledger-card-head d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h2 id="capital-table-title" class="h6 mb-0">লেনদেন তালিকা ({{ store.db.capital.length }})</h2>
         <div class="d-flex align-items-center gap-2">
-          <span class="num fw-bold">নিট ইনভেস্ট: {{ store.fmtMoney(store.totalCapIn - store.totalCapOut) }}</span>
+          <span class="num fw-bold">নিট ইনভেস্ট: {{ fmtMoney(store.totalCapIn - store.totalCapOut) }}</span>
           <MobileViewToggle />
         </div>
       </div>
@@ -110,7 +112,7 @@ const store = useAppStore()
           <tbody>
             <tr v-for="c in store.db.capital" :key="c.txnId">
               <th scope="row" class="num text-secondary">{{ c.txnId }}</th>
-              <td data-label="তারিখ" class="num">{{ store.fmtDate(c.date) }}</td>
+              <td data-label="তারিখ" class="num">{{ fmtDate(c.date) }}</td>
               <td data-label="ধরন">
                 <span class="badge" :class="c.direction === 'IN' ? 'text-bg-success' : 'text-bg-danger'">{{ c.direction }}</span>
               </td>
@@ -118,7 +120,7 @@ const store = useAppStore()
               <td data-label="মাধ্যম">{{ c.channel }}</td>
               <td data-label="নোট" class="text-secondary">{{ c.note || '—' }}</td>
               <td data-label="টাকা" class="text-end num fw-bold" :class="c.direction === 'IN' ? 'text-profit' : 'text-loss'">
-                {{ c.direction === 'IN' ? '+' : '-' }}{{ store.fmtMoney(c.amount) }}
+                {{ c.direction === 'IN' ? '+' : '-' }}{{ fmtMoney(c.amount) }}
               </td>
               <td data-label="মুছুন" class="text-end">
                 <button

@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useAppStore } from '../composables/useAppStore.js'
+import { fmtMoney } from '../utils/format.js'
 import BrandIcon from './shared/BrandIcon.vue'
 import DateStepper from './shared/DateStepper.vue'
 
@@ -12,20 +13,22 @@ const walletSections = computed(() => [
     title: 'MFS ওয়ালেট (বিকাশ / নগদ)',
     icon: 'fa-solid fa-wallet text-primary',
     cls: 'text-primary',
-    total: store.liveMfsTotal
+    total: store.liveMfsTotal,
+    items: store.visibleMfsItems
   },
   {
     cat: 'SIM',
     title: 'SIM লোড (Flexiload)',
     icon: 'fa-solid fa-sim-card text-success',
     cls: 'text-success',
-    total: store.liveSimTotal
+    total: store.liveSimTotal,
+    items: store.visibleSimItems
   }
 ])
 </script>
 
 <template>
-  <section role="tabpanel" aria-labelledby="tab-daily">
+  <section id="panel-daily" role="tabpanel" aria-labelledby="tab-daily">
     <div class="ledger-card p-2 px-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
       <div class="d-flex align-items-center gap-2">
         <DateStepper id="daily-date" v-model="store.selectedDate" aria-label="Select closing date" />
@@ -52,9 +55,9 @@ const walletSections = computed(() => [
             <h2 class="h6 mb-0">
               <i :class="sec.icon" class="me-2" aria-hidden="true"></i>{{ sec.title }}
             </h2>
-            <span class="num fw-bold" :class="sec.cls">{{ store.fmtMoney(sec.total) }}</span>
+            <span class="num fw-bold" :class="sec.cls">{{ fmtMoney(sec.total) }}</span>
           </div>
-          <div v-for="item in store.activeByCategory(sec.cat)" :key="item.itemId" class="ledger-row">
+          <div v-for="item in sec.items" :key="item.itemId" class="ledger-row">
             <label :for="'bal-' + item.itemId" class="d-flex align-items-center gap-2 text-truncate mb-0">
               <BrandIcon :item-id="item.itemId" />
               <span class="text-truncate fw-medium">{{ item.displayName }}</span>
@@ -84,9 +87,9 @@ const walletSections = computed(() => [
         <h2 class="h6 mb-0">
           <i class="fa-solid fa-ticket text-warning me-2" aria-hidden="true"></i>মিনিট কার্ড (পিস × রেট)
         </h2>
-        <span class="num fw-bold">{{ store.fmtMoney(store.liveCardsTotal) }}</span>
+        <span class="num fw-bold">{{ fmtMoney(store.liveCardsTotal) }}</span>
       </div>
-      <div v-for="item in store.activeByCategory('CARD')" :key="item.itemId" class="ledger-row flex-wrap">
+      <div v-for="item in store.visibleCardItems" :key="item.itemId" class="ledger-row flex-wrap">
         <label :for="'qty-' + item.itemId" class="d-flex align-items-center gap-2 mb-0">
           <BrandIcon :item-id="item.itemId" lazy />
           <div>
@@ -94,7 +97,7 @@ const walletSections = computed(() => [
               {{ item.displayName }}
               <span v-if="!item.active" class="badge badge-subtle border ms-1">Inactive</span>
             </div>
-            <small class="text-secondary num">দর: {{ store.fmtMoney(item.unitPrice) }} / টি</small>
+            <small class="text-secondary num">দর: {{ fmtMoney(item.unitPrice) }} / টি</small>
           </div>
         </label>
         <div class="d-flex align-items-center gap-2 ms-auto">
@@ -126,8 +129,8 @@ const walletSections = computed(() => [
               <i class="fa-solid fa-plus" aria-hidden="true"></i>
             </button>
           </div>
-          <div class="text-end num fw-bold" style="min-width:86px">
-            {{ store.fmtMoney((Number(store.formCardQty[item.itemId]) || 0) * Number(item.unitPrice || 0)) }}
+          <div class="text-end num fw-bold card-line-total">
+            {{ fmtMoney((Number(store.formCardQty[item.itemId]) || 0) * Number(item.unitPrice || 0)) }}
           </div>
         </div>
       </div>

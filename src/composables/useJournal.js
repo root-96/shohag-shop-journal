@@ -1,4 +1,4 @@
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, shallowRef, watch } from 'vue'
 import { copyTextToClipboard } from '../utils/browser.js'
 import { fmtDate, nowDateTime } from '../utils/date.js'
 import {
@@ -8,6 +8,7 @@ import {
   computeSummaryKpis,
   getSavedNonZeroIdsForDate,
   getVisibleItemsByCategory,
+  nonNeg,
   sumCapital
 } from '../utils/ledger.js'
 
@@ -23,38 +24,58 @@ export function createJournalStore({
   showToast,
   showDialog
 }) {
-  const selectedDate = ref(today.value)
+  const selectedDate = shallowRef(today.value)
   const formBalances = reactive({})
   const formCardQty = reactive({})
-  const formCash = ref('')
-  const formNotes = ref('')
+  const formCash = shallowRef('')
+  const formNotes = shallowRef('')
 
   const savedNonZeroIdsForDate = computed(() =>
     getSavedNonZeroIdsForDate(db.details, selectedDate.value)
   )
 
-  function activeByCategory(cat) {
-    return getVisibleItemsByCategory({
+  const visibleMfsItems = computed(() =>
+    getVisibleItemsByCategory({
       settings: db.settings,
-      cat,
+      cat: 'MFS',
       savedNonZeroIds: savedNonZeroIdsForDate.value,
       formBalances,
       formCardQty
     })
-  }
+  )
+
+  const visibleSimItems = computed(() =>
+    getVisibleItemsByCategory({
+      settings: db.settings,
+      cat: 'SIM',
+      savedNonZeroIds: savedNonZeroIdsForDate.value,
+      formBalances,
+      formCardQty
+    })
+  )
+
+  const visibleCardItems = computed(() =>
+    getVisibleItemsByCategory({
+      settings: db.settings,
+      cat: 'CARD',
+      savedNonZeroIds: savedNonZeroIdsForDate.value,
+      formBalances,
+      formCardQty
+    })
+  )
 
   const journalRows = computed(() => computeJournalRows(db.journal, db.details, db.capital))
   const isSavedDay = computed(() => db.journal.some((j) => j.date === selectedDate.value))
 
   const liveMfsTotal = computed(() =>
-    activeByCategory('MFS').reduce((sum, it) => sum + (Number(formBalances[it.itemId]) || 0), 0)
+    visibleMfsItems.value.reduce((sum, it) => sum + nonNeg(formBalances[it.itemId]), 0)
   )
   const liveSimTotal = computed(() =>
-    activeByCategory('SIM').reduce((sum, it) => sum + (Number(formBalances[it.itemId]) || 0), 0)
+    visibleSimItems.value.reduce((sum, it) => sum + nonNeg(formBalances[it.itemId]), 0)
   )
   const liveCardsTotal = computed(() =>
-    activeByCategory('CARD').reduce(
-      (sum, it) => sum + (Number(formCardQty[it.itemId]) || 0) * Number(it.unitPrice || 0),
+    visibleCardItems.value.reduce(
+      (sum, it) => sum + nonNeg(formCardQty[it.itemId]) * nonNeg(it.unitPrice),
       0
     )
   )
@@ -63,7 +84,7 @@ export function createJournalStore({
       liveMfsTotal.value +
       liveSimTotal.value +
       liveCardsTotal.value +
-      (Number(formCash.value) || 0)
+      nonNeg(formCash.value)
   )
 
   const liveNetInvest = computed(() => sumCapital(db.capital, selectedDate.value).netInvest)
@@ -101,7 +122,7 @@ export function createJournalStore({
     formNotes.value = j ? j.notes || '' : ''
   }
 
-  watch(selectedDate, (d) => loadDateIntoForm(d))
+  watch(selectedDate, (d) => loadDateIntoForm(d), { immediate: true })
 
   function stepCard(id, delta) {
     const next = Math.max(0, (Number(formCardQty[id]) || 0) + delta)
@@ -138,14 +159,15 @@ export function createJournalStore({
   }
 
   async function saveClosing() {
+    if (saving.value) return
     saving.value = true
     try {
       const date = selectedDate.value
       const payload = buildClosingPayload({
         date,
-        mfsItems: activeByCategory('MFS'),
-        simItems: activeByCategory('SIM'),
-        cardItems: activeByCategory('CARD'),
+        mfsItems: visibleMfsItems.value,
+        simItems: visibleSimItems.value,
+        cardItems: visibleCardItems.value,
         formBalances,
         formCardQty,
         formCash: formCash.value,
@@ -187,7 +209,9 @@ export function createJournalStore({
     formCardQty,
     formCash,
     formNotes,
-    activeByCategory,
+    visibleMfsItems,
+    visibleSimItems,
+    visibleCardItems,
     journalRows,
     isSavedDay,
     liveMfsTotal,

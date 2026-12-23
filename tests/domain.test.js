@@ -128,6 +128,24 @@ describe('ledger math & historical inactive items', () => {
     expect(payload.items[2].qty).toBe(0)
   })
 
+  it('clamps negative numbers to 0 in closing payload', () => {
+    const payload = buildClosingPayload({
+      date: '2026-12-24',
+      mfsItems: [{ itemId: 'MFS_BKASH', displayName: 'বিকাশ (bKash)' }],
+      simItems: [{ itemId: 'SIM_GP', displayName: 'GP' }],
+      cardItems: [{ itemId: 'CARD_GP_29', displayName: 'GP 29', unitPrice: -29 }],
+      formBalances: { MFS_BKASH: -50, SIM_GP: 500 },
+      formCardQty: { CARD_GP_29: -2 },
+      formCash: -100,
+      formNotes: 'clamp'
+    })
+    expect(payload.cashInHand).toBe(0)
+    expect(payload.items[0].unitRate).toBe(0)
+    expect(payload.items[1].unitRate).toBe(500)
+    expect(payload.items[2].qty).toBe(0)
+    expect(payload.items[2].unitRate).toBe(0)
+  })
+
   it('formats WhatsApp summary with DD/MM/YYYY date', () => {
     const text = buildWhatsAppSummary({
       shopName: 'বিসমিল্লাহ টেলিকম',
@@ -154,12 +172,15 @@ describe('ledger math & historical inactive items', () => {
       netInvest: 100000
     })
 
-    const sorted = sortCapitalRows([
+    const originalCapital = [
       { txnId: 'CAP-001', date: '2026-12-05' },
       { txnId: 'CAP-002', date: '2026-12-06' },
       { txnId: 'CAP-003', date: '2026-12-06' }
-    ])
+    ]
+    const sorted = sortCapitalRows(originalCapital)
     expect(sorted.map((r) => r.txnId)).toEqual(['CAP-003', 'CAP-002', 'CAP-001'])
+    expect(sorted).not.toBe(originalCapital)
+    expect(originalCapital.map((r) => r.txnId)).toEqual(['CAP-001', 'CAP-002', 'CAP-003'])
 
     const id1 = makeUniqueItemId('CARD', 'GP 59', ['CARD_GP_59'])
     const id2 = makeUniqueItemId('CARD', 'GP 59', ['CARD_GP_59', id1])

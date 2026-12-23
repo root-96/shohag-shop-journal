@@ -433,8 +433,8 @@ body {
 }
 
 input[type="number"] {
-  appearance: textfield;
   -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 input[type="number"]::-webkit-outer-spin-button,
@@ -457,7 +457,7 @@ input[type="number"]:focus::placeholder {
 
 .nav-pills .nav-link.active,
 .nav-pills [role="tab"][aria-selected="true"] {
-  background-color: #0F766E;
+  background-color: var(--accent-light);
   color: #FFFFFF;
 }
 
@@ -497,6 +497,45 @@ input[type="number"]:focus::placeholder {
 .version-badge {
   font-size: 0.75rem;
   color: var(--accent-text);
+}
+
+.brand-badge {
+  background: var(--accent-light);
+  color: #FFFFFF;
+}
+
+.pin-card {
+  max-width: 360px;
+}
+
+.loading-card {
+  max-width: 340px;
+  width: 100%;
+}
+
+.card-line-total {
+  min-width: 86px;
+}
+
+.settings-search {
+  max-width: 220px;
+}
+
+.price-input {
+  width: 120px;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1100;
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  background: var(--accent-light);
+  color: #FFFFFF;
+  text-decoration: none;
+  font-weight: 600;
 }
 
 .sync-dialog-meta {

@@ -27,7 +27,7 @@ export function createCapitalStore({
   const totalCapOut = computed(() => capitalTotals.value.totalOut)
 
   async function addCapital() {
-    if (!capForm.amount || capForm.amount <= 0) return
+    if (saving.value || !capForm.amount || capForm.amount <= 0) return
     saving.value = true
     try {
       const remote = await callBackend('addCapital', { ...capForm })
@@ -64,6 +64,7 @@ export function createCapitalStore({
   }
 
   async function deleteCapital(txnId) {
+    if (saving.value) return
     const confirmed = await showDialog({
       title: `${txnId} মুছবেন?`,
       message: 'এই লেনদেনটি স্থায়ীভাবে মুছে ফেলা হবে।',

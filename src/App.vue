@@ -91,12 +91,6 @@ onMounted(async () => {
     store.scheduleInstallPopup(1200, store.isGasHosted)
   }
 
-  if (store.allowLocalDemo && !store.effectiveApiUrl && store.db.config && !store.db.config.App_PIN) {
-    store.db.config.App_PIN = '1234'
-  }
-
-  store.loadDateIntoForm(store.selectedDate)
-
   if (store.isUnlocked && (store.isGasHosted || store.effectiveApiUrl)) {
     store.loadingLive = true
     try {
@@ -112,6 +106,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   store.clearInstallPopupTimer()
+  store.clearToastTimer()
   for (const fn of cleanups) fn()
   cleanups.length = 0
   window.removeEventListener('storage', onStorage)
@@ -135,7 +130,7 @@ onUnmounted(() => {
       <TopBar />
       <SummaryBar />
 
-      <main class="container-lg my-3">
+      <main id="main-content" class="container-lg my-3">
         <AppTabs />
 
         <DailyClosingTab v-show="store.activeTab === 'daily'" />

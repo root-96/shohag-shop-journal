@@ -1,14 +1,14 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { brandColor, brandIcon } from '../../utils/format.js'
 
-const props = defineProps({
+const { itemId, lazy = false } = defineProps({
   itemId: { type: String, required: true },
   lazy: { type: Boolean, default: false }
 })
 
-const failed = ref(false)
-const src = computed(() => brandIcon(props.itemId))
+const failed = shallowRef(false)
+const src = computed(() => brandIcon(itemId))
 
 watch(src, () => {
   failed.value = false

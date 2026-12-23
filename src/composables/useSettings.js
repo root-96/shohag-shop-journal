@@ -1,5 +1,5 @@
-import { computed, reactive, ref } from 'vue'
-import { makeUniqueItemId } from '../utils/ledger.js'
+import { computed, reactive, shallowRef } from 'vue'
+import { makeUniqueItemId, nonNeg } from '../utils/ledger.js'
 
 export function createSettingsStore({
   db,
@@ -12,10 +12,10 @@ export function createSettingsStore({
   showToast,
   showDialog
 }) {
-  const settingsFilter = ref('ALL')
-  const settingsQuery = ref('')
+  const settingsFilter = shallowRef('ALL')
+  const settingsQuery = shallowRef('')
   const newItem = reactive({ category: 'CARD', displayName: '', unitPrice: null, note: '' })
-  const newPin = ref('')
+  const newPin = shallowRef('')
 
   const filteredSettings = computed(() => {
     const q = settingsQuery.value.toLowerCase()
@@ -29,20 +29,26 @@ export function createSettingsStore({
     )
   })
 
-  function countByCat(cat) {
-    return cat === 'ALL'
-      ? db.settings.length
-      : db.settings.filter((s) => s.category === cat).length
-  }
+  const categoryCounts = computed(() => {
+    const counts = { ALL: db.settings.length, MFS: 0, SIM: 0, CARD: 0 }
+    for (const s of db.settings) {
+      if (s.category in counts) counts[s.category] += 1
+    }
+    return counts
+  })
 
   async function saveSettings(itemsOverride = null, toastMessage = 'সেটিংস সেভ হয়েছে') {
-    const itemsToSave = itemsOverride || db.settings
+    if (saving.value) return false
+    const itemsToSave = (itemsOverride || db.settings).map((it) => ({
+      ...it,
+      unitPrice: nonNeg(it.unitPrice)
+    }))
     saving.value = true
     try {
       const remote = await callBackend('saveSettings', { items: itemsToSave })
       if (remote) applyServerData(remote)
       else {
-        if (itemsOverride) db.settings = itemsOverride
+        db.settings = itemsToSave
         persistLocal()
       }
       showToast(toastMessage)
@@ -56,7 +62,7 @@ export function createSettingsStore({
   }
 
   async function addSettingItem() {
-    if (!newItem.displayName || !newItem.unitPrice) return false
+    if (saving.value || !newItem.displayName || Number(newItem.unitPrice) <= 0) return false
     const itemId = makeUniqueItemId(
       newItem.category,
       newItem.displayName,
@@ -81,6 +87,7 @@ export function createSettingsStore({
   }
 
   async function updateAppPin() {
+    if (saving.value) return
     const pinStr = String(newPin.value || '').trim()
     if (!/^\d{4,8}$/.test(pinStr)) {
       return showDialog({
@@ -114,7 +121,7 @@ export function createSettingsStore({
     newItem,
     newPin,
     filteredSettings,
-    countByCat,
+    categoryCounts,
     saveSettings,
     addSettingItem,
     updateAppPin

@@ -2,18 +2,31 @@
 import { openDatePicker } from '../../utils/browser.js'
 import { fmtDate, shiftIsoDate } from '../../utils/date.js'
 
-const props = defineProps({
+const {
+  id,
+  ariaLabel = 'Select date',
+  required = false,
+  flexFill = false
+} = defineProps({
   id: { type: String, required: true },
-  modelValue: { type: String, required: true },
   ariaLabel: { type: String, default: 'Select date' },
   required: { type: Boolean, default: false },
   flexFill: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['update:modelValue'])
+const date = defineModel({ type: String, required: true })
 
 function shift(days) {
-  emit('update:modelValue', shiftIsoDate(props.modelValue, days))
+  date.value = shiftIsoDate(date.value, days)
+}
+
+function onInput(e) {
+  const val = String(e.target.value || '').trim()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+    date.value = val
+  } else {
+    e.target.value = date.value
+  }
 }
 </script>
 
@@ -22,19 +35,19 @@ function shift(days) {
     <button type="button" class="btn btn-sm btn-outline-secondary" @click="shift(-1)" aria-label="Previous day">
       <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
     </button>
-    <label class="date-picker-wrap" :class="{ 'flex-grow-1': flexFill }" :for="id">
+    <span class="date-picker-wrap" :class="{ 'flex-grow-1': flexFill }">
       <i class="fa-regular fa-calendar me-1 text-secondary" aria-hidden="true"></i>
-      <span class="num fw-semibold">{{ fmtDate(modelValue) }}</span>
+      <span class="num fw-semibold">{{ fmtDate(date) }}</span>
       <input
         :id="id"
         type="date"
-        :value="modelValue"
+        :value="date"
         :required="required"
         :aria-label="ariaLabel"
-        @input="emit('update:modelValue', $event.target.value)"
+        @input="onInput"
         @click="openDatePicker($event)"
       >
-    </label>
+    </span>
     <button type="button" class="btn btn-sm btn-outline-secondary" @click="shift(1)" aria-label="Next day">
       <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
     </button>

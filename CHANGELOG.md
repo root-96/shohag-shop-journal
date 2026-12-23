@@ -2,6 +2,15 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v2.0.2] - 2026-12-24
+### Fixed
+- **Midnight Date Rollover & Expiry Cleanup:** Automatically advances `selectedDate` and `capForm.date` across midnight when they match the previous day (preserving explicitly selected historical dates) and clears in-memory ledger data when a session expires.
+- **Submit & Sync Guards:** Added in-flight guards to prevent duplicate saves/submissions on rapid Enter presses, checked HTTP response status before parsing JSON, validated Web App URLs before persisting them in `connectSheet()`, and cleared `draftPin` on `lockNow()`.
+- **Date Picker, Dialog & Value Safety:** Protected `DateStepper` against clearing to an empty date string on Android Chrome, fixed re-entrant `showDialog()` listener handling, and clamped negative balances/quantities/prices to `0` on live totals and saves.
+
+### Changed
+- **Vue 3.5+ & Standards Compliance:** Adopted `shallowRef()`, `markRaw()` for DOM refs, cached `computed` visible lists and category counts, `useTemplateRef()` with `onUnmounted` cleanup, `defineModel()` and reactive props destructure, non-mutating `.toSorted()`, direct formatter imports, skip link to `#main-content`, matching `aria-controls` / `panel-*` tab IDs, single `DateStepper` labels, consistent ARIA button states, and stylesheet classes replacing static inline styles.
+
 ## [v2.0.1] - 2026-12-21
 ### Changed
 - **Refactor & Clean Code:** Switched `useAppStore()` to `reactive()` (removing `.value` noise across templates), extracted shared `BrandIcon`, `DateStepper`, `MobileViewToggle`, and `ThemeToggleButton` components, unified capital summation/sorting and collision-safe item ID helpers in `src/utils/ledger.js`, made `addSettingItem()` atomic on failure, reused session helpers, guarded `installPwa()`, and added `onUnmounted` listener cleanup.

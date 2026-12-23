@@ -1,5 +1,6 @@
 <script setup>
 import { useAppStore } from '../composables/useAppStore.js'
+import { fmtMoney, fmtSigned } from '../utils/format.js'
 
 const store = useAppStore()
 </script>
@@ -10,11 +11,11 @@ const store = useAppStore()
       <div class="row g-2 align-items-center text-center text-sm-start">
         <div class="col-6 col-md-3">
           <div class="reconcile-label">মোট টাকা (Total Assets)</div>
-          <div class="reconcile-value num">{{ store.fmtMoney(store.liveTotalAssets) }}</div>
+          <div class="reconcile-value num">{{ fmtMoney(store.liveTotalAssets) }}</div>
         </div>
         <div class="col-6 col-md-3">
           <div class="reconcile-label">নিট ইনভেস্ট (Net Invest)</div>
-          <div class="reconcile-value num">{{ store.fmtMoney(store.liveNetInvest) }}</div>
+          <div class="reconcile-value num">{{ fmtMoney(store.liveNetInvest) }}</div>
         </div>
         <div class="col-6 col-md-3">
           <div class="reconcile-label">মোট লাভ / ক্ষতি (Overall)</div>
@@ -22,7 +23,7 @@ const store = useAppStore()
             class="badge num fs-6 fw-bold px-2 py-1"
             :class="store.liveOverallPL >= 0 ? 'profit-pill' : 'loss-pill'"
           >
-            {{ store.fmtSigned(store.liveOverallPL) }}
+            {{ fmtSigned(store.liveOverallPL) }}
           </span>
         </div>
         <div class="col-6 col-md-3">
@@ -31,7 +32,7 @@ const store = useAppStore()
             class="badge num fs-6 fw-bold px-2 py-1"
             :class="store.liveDailyPL >= 0 ? 'profit-pill' : 'loss-pill'"
           >
-            {{ store.fmtSigned(store.liveDailyPL) }}
+            {{ fmtSigned(store.liveDailyPL) }}
           </span>
         </div>
       </div>

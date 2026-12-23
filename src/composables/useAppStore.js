@@ -1,7 +1,6 @@
-import { reactive, ref } from 'vue'
+import { reactive, shallowRef } from 'vue'
 import { APP_RELEASE_DATE, APP_VERSION } from '../utils/constants.js'
-import { fmtDate, isTodayDate as checkIsToday, todayIso } from '../utils/date.js'
-import { fmtMoney, fmtSigned } from '../utils/format.js'
+import { isTodayDate as checkIsToday, todayIso } from '../utils/date.js'
 import { createAuthSyncStore } from './useAuthSync.js'
 import { createCapitalStore } from './useCapital.js'
 import { createJournalStore } from './useJournal.js'
@@ -13,13 +12,31 @@ let storeInstance = null
 export function useAppStore() {
   if (storeInstance) return storeInstance
 
-  const today = ref(todayIso())
+  const today = shallowRef(todayIso())
+  let auth = null
   let journal = null
+  let capital = null
 
   const ui = createUiStore()
 
-  const auth = createAuthSyncStore({
+  function syncTodayDate(nextDate = todayIso()) {
+    const prevToday = today.value
+    if (nextDate === prevToday) return
+    today.value = nextDate
+    if (journal && journal.selectedDate.value === prevToday) {
+      journal.selectedDate.value = nextDate
+    }
+    if (capital && capital.capForm.date === prevToday) {
+      capital.capForm.date = nextDate
+    }
+    if (auth && !auth.isUnlocked.value) {
+      auth.lockNow()
+    }
+  }
+
+  auth = createAuthSyncStore({
     today,
+    onSyncToday: syncTodayDate,
     showToast: ui.showToast,
     showDialog: ui.showDialog,
     closeConnectModal: ui.closeConnectModal,
@@ -41,7 +58,7 @@ export function useAppStore() {
     showDialog: ui.showDialog
   })
 
-  const capital = createCapitalStore({
+  capital = createCapitalStore({
     today,
     db: auth.db,
     saving: auth.saving,
@@ -69,8 +86,7 @@ export function useAppStore() {
   }
 
   function refreshTodayDate() {
-    const nowDate = todayIso()
-    if (nowDate !== today.value) today.value = nowDate
+    syncTodayDate()
   }
 
   storeInstance = reactive({
@@ -79,9 +95,6 @@ export function useAppStore() {
     today,
     refreshTodayDate,
     isTodayDate,
-    fmtDate,
-    fmtMoney,
-    fmtSigned,
     ...ui,
     ...auth,
     ...journal,

@@ -1,18 +1,22 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, useTemplateRef } from 'vue'
 import { useAppStore } from '../composables/useAppStore.js'
 
 const store = useAppStore()
-const el = ref(null)
+const el = useTemplateRef('toastEl')
 
 onMounted(() => {
   store.dialogRefs.toast = el.value
+})
+
+onUnmounted(() => {
+  if (store.dialogRefs.toast === el.value) store.dialogRefs.toast = null
 })
 </script>
 
 <template>
   <div
-    ref="el"
+    ref="toastEl"
     popover="manual"
     role="status"
     aria-live="polite"

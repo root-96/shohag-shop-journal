@@ -7,9 +7,10 @@ const store = useAppStore()
 
 <template>
   <header class="topbar py-2">
+    <a href="#main-content" class="skip-link visually-hidden-focusable">মূল অংশে যান (Skip to content)</a>
     <div class="container-lg d-flex align-items-center justify-content-between gap-2">
       <div class="d-flex align-items-center gap-2">
-        <span class="badge rounded-2 px-2 py-2" style="background:#0F766E">
+        <span class="badge rounded-2 px-2 py-2 brand-badge">
           <i class="fa-solid fa-book-open" aria-hidden="true"></i>
         </span>
         <div>

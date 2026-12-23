@@ -1,5 +1,6 @@
 <script setup>
 import { useAppStore } from '../composables/useAppStore.js'
+import { fmtMoney } from '../utils/format.js'
 
 const store = useAppStore()
 </script>
@@ -13,7 +14,7 @@ const store = useAppStore()
       @click="store.saveClosing"
     >
       <i class="fa-solid me-2" :class="store.saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
-      {{ store.saving ? 'Saving...' : 'Save Daily Closing (' + store.fmtMoney(store.liveTotalAssets) + ')' }}
+      {{ store.saving ? 'Saving...' : 'Save Daily Closing (' + fmtMoney(store.liveTotalAssets) + ')' }}
     </button>
   </div>
 </template>

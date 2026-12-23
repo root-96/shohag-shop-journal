@@ -1,6 +1,10 @@
 import { fmtDate } from './date.js'
 import { fmtMoney, fmtSigned } from './format.js'
 
+export function nonNeg(v) {
+  return Math.max(0, Number(v) || 0)
+}
+
 export function getSavedNonZeroIdsForDate(details, dateStr) {
   return new Set(
     (details || [])
@@ -44,7 +48,7 @@ export function sumCapital(capital, maxDate = '') {
 }
 
 export function sortCapitalRows(rows) {
-  return [...(rows || [])].sort((a, b) =>
+  return (rows || []).toSorted((a, b) =>
     a.date === b.date
       ? String(b.txnId || '').localeCompare(String(a.txnId || ''))
       : String(b.date || '').localeCompare(String(a.date || ''))
@@ -141,26 +145,26 @@ export function buildClosingPayload({
       category: 'MFS',
       itemName: it.displayName,
       qty: 1,
-      unitRate: Number(formBalances[it.itemId]) || 0
+      unitRate: nonNeg(formBalances[it.itemId])
     })),
     ...simItems.map((it) => ({
       itemId: it.itemId,
       category: 'SIM',
       itemName: it.displayName,
       qty: 1,
-      unitRate: Number(formBalances[it.itemId]) || 0
+      unitRate: nonNeg(formBalances[it.itemId])
     })),
     ...cardItems.map((it) => ({
       itemId: it.itemId,
       category: 'CARD',
       itemName: it.displayName,
-      qty: Number(formCardQty[it.itemId]) || 0,
-      unitRate: Number(it.unitPrice) || 0
+      qty: nonNeg(formCardQty[it.itemId]),
+      unitRate: nonNeg(it.unitPrice)
     }))
   ]
   return {
     date,
-    cashInHand: Number(formCash) || 0,
+    cashInHand: nonNeg(formCash),
     notes: formNotes || '',
     items
   }

@@ -1,4 +1,4 @@
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, shallowRef } from 'vue'
 import {
   DEFAULT_API_URL,
   DEFAULT_SHOP_NAME,
@@ -13,6 +13,7 @@ import { safeReadJson, safeReadStr, safeRemove, safeWriteJson, safeWriteStr } fr
 
 export function createAuthSyncStore({
   today,
+  onSyncToday,
   showToast,
   showDialog,
   closeConnectModal,
@@ -23,12 +24,12 @@ export function createAuthSyncStore({
     Boolean(window.google && window.google.script && window.google.script.run)
   const allowLocalDemo = IS_LOCALHOST
 
-  const apiUrl = ref(safeReadStr(STORAGE_KEYS.API_URL, DEFAULT_API_URL))
-  const appPin = ref(safeReadStr(STORAGE_KEYS.APP_PIN, ''))
-  const pinVerifiedDate = ref(safeReadStr(STORAGE_KEYS.PIN_VERIFIED_DATE, ''))
-  const pinExpiresOn = ref(safeReadStr(STORAGE_KEYS.PIN_EXPIRES_ON, ''))
-  const pinSessionDays = ref(Number(safeReadStr(STORAGE_KEYS.PIN_DAYS, '1')) || 1)
-  const verifiedPin = ref(safeReadStr(STORAGE_KEYS.VERIFIED_PIN, ''))
+  const apiUrl = shallowRef(safeReadStr(STORAGE_KEYS.API_URL, DEFAULT_API_URL))
+  const appPin = shallowRef(safeReadStr(STORAGE_KEYS.APP_PIN, ''))
+  const pinVerifiedDate = shallowRef(safeReadStr(STORAGE_KEYS.PIN_VERIFIED_DATE, ''))
+  const pinExpiresOn = shallowRef(safeReadStr(STORAGE_KEYS.PIN_EXPIRES_ON, ''))
+  const pinSessionDays = shallowRef(Number(safeReadStr(STORAGE_KEYS.PIN_DAYS, '1')) || 1)
+  const verifiedPin = shallowRef(safeReadStr(STORAGE_KEYS.VERIFIED_PIN, ''))
 
   if (!pinExpiresOn.value && pinVerifiedDate.value === today.value && verifiedPin.value) {
     pinExpiresOn.value = pinVerifiedDate.value
@@ -56,17 +57,24 @@ export function createAuthSyncStore({
     allowLocalDemo && !effectiveApiUrl.value ? clone(initialLocalDb) : clone(EMPTY_DB)
   )
 
-  const saving = ref(false)
-  const loadingLive = ref(false)
-  const syncing = ref(false)
+  function ensureLocalDemoPin() {
+    if (allowLocalDemo && !effectiveApiUrl.value && db.config && !db.config.App_PIN) {
+      db.config.App_PIN = '1234'
+    }
+  }
+  ensureLocalDemoPin()
 
-  const pinInput = ref('')
-  const pinError = ref('')
-  const pinChecking = ref(false)
-  const showPin = ref(false)
+  const saving = shallowRef(false)
+  const loadingLive = shallowRef(false)
+  const syncing = shallowRef(false)
 
-  const draftApiUrl = ref(effectiveApiUrl.value || DEFAULT_API_URL)
-  const draftPin = ref(appPin.value)
+  const pinInput = shallowRef('')
+  const pinError = shallowRef('')
+  const pinChecking = shallowRef(false)
+  const showPin = shallowRef(false)
+
+  const draftApiUrl = shallowRef(effectiveApiUrl.value || DEFAULT_API_URL)
+  const draftPin = shallowRef(appPin.value)
 
   const isUnlocked = computed(
     () =>
@@ -125,7 +133,6 @@ export function createAuthSyncStore({
   function applyPinUnlock(code, auth) {
     const days = Number(auth?.unlockDays) || 1
     const base = todayIso()
-    today.value = base
     const expires =
       days >= 30 ? addMonthsIso(base, 1) : days > 1 ? shiftIsoDate(base, days) : base
     pinExpiresOn.value = expires
@@ -138,11 +145,20 @@ export function createAuthSyncStore({
     safeWriteStr(STORAGE_KEYS.PIN_VERIFIED_DATE, base)
     safeWriteStr(STORAGE_KEYS.VERIFIED_PIN, code)
     safeWriteStr(STORAGE_KEYS.APP_PIN, code)
+    if (onSyncToday) onSyncToday(base)
+    else today.value = base
   }
 
-  async function callBackend(action, payload = {}, pinOverride = null, withMeta = false) {
+  async function callBackend(
+    action,
+    payload = {},
+    pinOverride = null,
+    withMeta = false,
+    urlOverride = null
+  ) {
     const pinToSend =
       pinOverride !== null ? pinOverride : verifiedPin.value || appPin.value || ''
+    const targetUrl = urlOverride !== null ? urlOverride : effectiveApiUrl.value
     try {
       if (isGasHosted) {
         const fnMap = {
@@ -172,8 +188,8 @@ export function createAuthSyncStore({
         })
       }
 
-      if (effectiveApiUrl.value) {
-        const res = await fetch(effectiveApiUrl.value, {
+      if (targetUrl) {
+        const res = await fetch(targetUrl, {
           method: 'POST',
           cache: 'no-store',
           referrerPolicy: 'no-referrer',
@@ -181,6 +197,7 @@ export function createAuthSyncStore({
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action, pin: pinToSend, payload })
         })
+        if (!res.ok) throw new Error(`Server error (HTTP ${res.status})`)
         const json = await res.json()
         if (!json.ok) throw new Error(json.error || 'Request failed')
         return withMeta
@@ -204,6 +221,7 @@ export function createAuthSyncStore({
   }
 
   async function unlockWithPin() {
+    if (pinChecking.value) return
     const code = String(pinInput.value || '').trim()
     if (!code) {
       pinError.value = 'পিন লিখুন'
@@ -238,13 +256,14 @@ export function createAuthSyncStore({
     clearSessionState()
     pinInput.value = ''
     pinError.value = ''
+    draftPin.value = ''
     if (!allowLocalDemo || effectiveApiUrl.value) {
       applyServerData(clone(EMPTY_DB))
     }
   }
 
   async function refreshLive() {
-    if (!isGasHosted && !effectiveApiUrl.value) return
+    if (syncing.value || (!isGasHosted && !effectiveApiUrl.value)) return
     syncing.value = true
     try {
       const data = await callBackend('bootstrap')
@@ -258,16 +277,33 @@ export function createAuthSyncStore({
   }
 
   async function connectSheet() {
+    if (saving.value) return
+    const targetUrl = String(draftApiUrl.value || '').trim()
+    if (!targetUrl) return
+    try {
+      const parsed = new URL(targetUrl)
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        throw new Error('URL must start with https:// or http://')
+      }
+    } catch (err) {
+      showDialog({
+        title: 'Invalid URL',
+        message: err.message || 'সঠিক Apps Script Web App URL দিন।',
+        danger: true
+      })
+      return
+    }
     saving.value = true
     try {
-      setApiUrl(draftApiUrl.value)
       const pinToTry = String(draftPin.value || verifiedPin.value || '').trim()
       if (pinToTry) {
-        const res = await callBackend('bootstrap', {}, pinToTry, true)
+        const res = await callBackend('bootstrap', {}, pinToTry, true, targetUrl)
+        setApiUrl(targetUrl)
         if (res && res.data) applyServerData(res.data)
         applyPinUnlock(pinToTry, res?.auth)
         showToast('Google Sheet synced!')
       } else {
+        setApiUrl(targetUrl)
         lockNow()
         showToast('Sheet connected — unlock with PIN', 'info')
       }
@@ -285,6 +321,7 @@ export function createAuthSyncStore({
     draftApiUrl.value = DEFAULT_API_URL
     const stored = safeReadJson(STORAGE_KEYS.LOCAL_DB, clone(SEED_DB))
     applyServerData(clone(stored))
+    ensureLocalDemoPin()
     closeConnectModal()
     showToast('Switched to Local Demo mode', 'info')
   }
@@ -300,9 +337,8 @@ export function createAuthSyncStore({
   }
 
   function useDefaultSheet() {
-    setApiUrl(DEFAULT_API_URL)
     draftApiUrl.value = DEFAULT_API_URL
-    connectSheet()
+    return connectSheet()
   }
 
   return {

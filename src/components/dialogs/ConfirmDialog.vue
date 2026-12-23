@@ -1,17 +1,21 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, useTemplateRef } from 'vue'
 import { useAppStore } from '../../composables/useAppStore.js'
 
 const store = useAppStore()
-const dlg = ref(null)
+const dlg = useTemplateRef('dialogEl')
 
 onMounted(() => {
   store.dialogRefs.confirm = dlg.value
 })
+
+onUnmounted(() => {
+  if (store.dialogRefs.confirm === dlg.value) store.dialogRefs.confirm = null
+})
 </script>
 
 <template>
-  <dialog ref="dlg" class="native-dialog" closedby="any" aria-labelledby="confirm-dialog-title">
+  <dialog ref="dialogEl" class="native-dialog" closedby="any" aria-labelledby="confirm-dialog-title">
     <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
       <h1 id="confirm-dialog-title" class="h5 mb-0 fw-bold">{{ store.confirmState.title }}</h1>
       <form method="dialog">

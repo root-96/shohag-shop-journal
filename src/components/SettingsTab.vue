@@ -6,7 +6,7 @@ const store = useAppStore()
 </script>
 
 <template>
-  <section role="tabpanel" aria-labelledby="tab-settings">
+  <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings">
     <div class="ledger-card p-3 mb-3">
       <search aria-label="Filter settings items">
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
@@ -20,7 +20,7 @@ const store = useAppStore()
               :aria-pressed="store.settingsFilter === cat"
               @click="store.settingsFilter = cat"
             >
-              {{ cat }} ({{ store.countByCat(cat) }})
+              {{ cat }} ({{ store.categoryCounts[cat] }})
             </button>
           </div>
           <div class="d-flex gap-2 flex-grow-1 justify-content-end">
@@ -28,8 +28,7 @@ const store = useAppStore()
             <input
               id="settings-search"
               type="search"
-              class="form-control form-control-sm"
-              style="max-width:220px"
+              class="form-control form-control-sm settings-search"
               v-model.trim="store.settingsQuery"
               placeholder="নাম দিয়ে খুঁজুন..."
               spellcheck="false"
@@ -64,7 +63,7 @@ const store = useAppStore()
             <small class="text-secondary">{{ s.note || s.itemId }}</small>
           </label>
         </div>
-        <div class="input-group input-group-sm" style="width:120px">
+        <div class="input-group input-group-sm price-input">
           <span class="input-group-text">৳</span>
           <input
             :id="'price-' + s.itemId"

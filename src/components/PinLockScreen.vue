@@ -7,9 +7,9 @@ const store = useAppStore()
 
 <template>
   <main class="pin-gate d-flex align-items-center justify-content-center min-vh-100 p-3">
-    <div class="ledger-card p-4 w-100" style="max-width:360px">
+    <div class="ledger-card p-4 w-100 pin-card">
       <div class="text-center mb-3">
-        <span class="badge rounded-3 p-3 mb-2" style="background:#0F766E">
+        <span class="badge rounded-3 p-3 mb-2 brand-badge">
           <i class="fa-solid fa-lock fs-4" aria-hidden="true"></i>
         </span>
         <h1 class="h5 fw-bold mb-1">{{ store.shopName }}</h1>
@@ -29,7 +29,7 @@ const store = useAppStore()
             spellcheck="false"
             autocapitalize="none"
             required
-            :aria-invalid="Boolean(store.pinError)"
+            :aria-invalid="store.pinError ? 'true' : undefined"
             :aria-describedby="store.pinError ? 'pin-error-msg' : 'pin-hint'"
             class="form-control text-center num fw-bold pin-input"
             v-model.trim="store.pinInput"
@@ -40,7 +40,7 @@ const store = useAppStore()
             type="button"
             class="btn btn-outline-secondary"
             :aria-pressed="store.showPin"
-            :aria-label="store.showPin ? 'Hide PIN' : 'Show PIN'"
+            aria-label="Show PIN"
             @click="store.showPin = !store.showPin"
           >
             <i class="fa-regular" :class="store.showPin ? 'fa-eye-slash' : 'fa-eye'" aria-hidden="true"></i>

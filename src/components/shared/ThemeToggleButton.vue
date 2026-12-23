@@ -1,7 +1,7 @@
 <script setup>
 import { useAppStore } from '../../composables/useAppStore.js'
 
-defineProps({
+const { compact = false } = defineProps({
   compact: { type: Boolean, default: false }
 })
 

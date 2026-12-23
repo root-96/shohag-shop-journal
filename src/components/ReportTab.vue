@@ -1,12 +1,14 @@
 <script setup>
 import { useAppStore } from '../composables/useAppStore.js'
+import { fmtDate } from '../utils/date.js'
+import { fmtMoney, fmtSigned } from '../utils/format.js'
 import MobileViewToggle from './shared/MobileViewToggle.vue'
 
 const store = useAppStore()
 </script>
 
 <template>
-  <section role="tabpanel" aria-labelledby="tab-history">
+  <section id="panel-history" role="tabpanel" aria-labelledby="tab-history">
     <div class="row g-2 mb-3">
       <div v-for="kpi in store.summaryKpis" :key="kpi.label" class="col-6 col-md-3">
         <div class="ledger-card p-3 h-100">
@@ -56,20 +58,20 @@ const store = useAppStore()
                   class="btn btn-link btn-sm p-0 num fw-semibold text-decoration-none"
                   @click="store.openDate(row.date)"
                 >
-                  {{ store.fmtDate(row.date) }}
+                  {{ fmtDate(row.date) }}
                 </button>
               </th>
-              <td data-label="MFS" class="text-end num">{{ store.fmtMoney(row.mfsTotal) }}</td>
-              <td data-label="SIM" class="text-end num">{{ store.fmtMoney(row.simTotal) }}</td>
-              <td data-label="কার্ড" class="text-end num">{{ store.fmtMoney(row.cardsTotal) }}</td>
-              <td data-label="ক্যাশ" class="text-end num">{{ store.fmtMoney(row.cashInHand) }}</td>
-              <td data-label="মোট টাকা" class="text-end num fw-bold">{{ store.fmtMoney(row.totalAssets) }}</td>
-              <td data-label="নিট ইনভেস্ট" class="text-end num">{{ store.fmtMoney(row.netInvest) }}</td>
+              <td data-label="MFS" class="text-end num">{{ fmtMoney(row.mfsTotal) }}</td>
+              <td data-label="SIM" class="text-end num">{{ fmtMoney(row.simTotal) }}</td>
+              <td data-label="কার্ড" class="text-end num">{{ fmtMoney(row.cardsTotal) }}</td>
+              <td data-label="ক্যাশ" class="text-end num">{{ fmtMoney(row.cashInHand) }}</td>
+              <td data-label="মোট টাকা" class="text-end num fw-bold">{{ fmtMoney(row.totalAssets) }}</td>
+              <td data-label="নিট ইনভেস্ট" class="text-end num">{{ fmtMoney(row.netInvest) }}</td>
               <td data-label="মোট লাভ" class="text-end num fw-bold" :class="row.overallProfitLoss >= 0 ? 'text-profit' : 'text-loss'">
-                {{ store.fmtSigned(row.overallProfitLoss) }}
+                {{ fmtSigned(row.overallProfitLoss) }}
               </td>
               <td data-label="দিনের লাভ" class="text-end num fw-bold" :class="row.dailyProfitLoss >= 0 ? 'text-profit' : 'text-loss'">
-                {{ store.fmtSigned(row.dailyProfitLoss) }}
+                {{ fmtSigned(row.dailyProfitLoss) }}
               </td>
             </tr>
             <tr v-if="!store.journalRows.length">

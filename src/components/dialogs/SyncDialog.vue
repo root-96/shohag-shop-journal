@@ -1,17 +1,21 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, useTemplateRef } from 'vue'
 import { useAppStore } from '../../composables/useAppStore.js'
 
 const store = useAppStore()
-const dlg = ref(null)
+const dlg = useTemplateRef('dialogEl')
 
 onMounted(() => {
   store.dialogRefs.connect = dlg.value
 })
+
+onUnmounted(() => {
+  if (store.dialogRefs.connect === dlg.value) store.dialogRefs.connect = null
+})
 </script>
 
 <template>
-  <dialog ref="dlg" id="connectModal" class="native-dialog" closedby="any" aria-labelledby="connect-dialog-title">
+  <dialog ref="dialogEl" id="connectModal" class="native-dialog" closedby="any" aria-labelledby="connect-dialog-title">
     <div class="p-3 border-bottom d-flex align-items-center justify-content-between gap-2">
       <div class="d-flex align-items-center gap-2">
         <h1 id="connect-dialog-title" class="h5 mb-0 fw-bold">

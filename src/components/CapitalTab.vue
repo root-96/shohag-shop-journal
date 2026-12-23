@@ -1,7 +1,7 @@
 <script setup>
 import { useAppStore } from '../composables/useAppStore.js'
 import { fmtDate } from '../utils/date.js'
-import { fmtMoney } from '../utils/format.js'
+import { fmtMoney, isZeroValue } from '../utils/format.js'
 import DateStepper from './shared/DateStepper.vue'
 import MobileViewToggle from './shared/MobileViewToggle.vue'
 
@@ -26,11 +26,12 @@ const store = useAppStore()
             aria-label="Capital transaction date"
             required
             flex-fill
+            :dirty="store.isCapFieldDirty('date')"
           />
         </div>
         <div class="col-6 col-md-2">
           <label for="cap-dir" class="form-label small mb-1">ধরন (IN/OUT)</label>
-          <select id="cap-dir" class="form-select form-select-sm" v-model="store.capForm.direction">
+          <select id="cap-dir" class="form-select form-select-sm" :class="{ 'input-dirty': store.isCapFieldDirty('direction') }" v-model="store.capForm.direction">
             <option value="IN">IN (ইনভেস্ট +)</option>
             <option value="OUT">OUT (উত্তোলন / খরচ -)</option>
           </select>
@@ -44,6 +45,7 @@ const store = useAppStore()
             step="any"
             inputmode="decimal"
             class="form-control form-control-sm num fw-semibold"
+            :class="{ 'input-dirty': store.isCapFieldDirty('amount'), 'input-zero': isZeroValue(store.capForm.amount) }"
             v-model.number="store.capForm.amount"
             placeholder="0"
             required
@@ -51,13 +53,13 @@ const store = useAppStore()
         </div>
         <div class="col-6 col-md-2">
           <label for="cap-type" class="form-label small mb-1">খাত (Type)</label>
-          <select id="cap-type" class="form-select form-select-sm" v-model="store.capForm.type">
+          <select id="cap-type" class="form-select form-select-sm" :class="{ 'input-dirty': store.isCapFieldDirty('type') }" v-model="store.capForm.type">
             <option v-for="tp in store.capitalTypes" :key="tp" :value="tp">{{ tp }}</option>
           </select>
         </div>
         <div class="col-6 col-md-3">
           <label for="cap-channel" class="form-label small mb-1">মাধ্যম</label>
-          <select id="cap-channel" class="form-select form-select-sm" v-model="store.capForm.channel">
+          <select id="cap-channel" class="form-select form-select-sm" :class="{ 'input-dirty': store.isCapFieldDirty('channel') }" v-model="store.capForm.channel">
             <option v-for="ch in store.capitalChannels" :key="ch" :value="ch">{{ ch }}</option>
           </select>
         </div>
@@ -67,6 +69,7 @@ const store = useAppStore()
             id="cap-note"
             type="text"
             class="form-control form-control-sm"
+            :class="{ 'input-dirty': store.isCapFieldDirty('note') }"
             v-model.trim="store.capForm.note"
             placeholder="নোট (যেমন: পরে ইনভেস্ট যোগ বা দোকান ভাড়া)"
             enterkeyhint="done"

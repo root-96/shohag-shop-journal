@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addMonthsIso, fmtDate, isTodayDate, shiftIsoDate } from '../src/utils/date.js'
-import { brandColor, brandIcon, fmtMoney, fmtSigned } from '../src/utils/format.js'
+import { brandColor, brandIcon, fmtMoney, fmtSigned, isZeroValue } from '../src/utils/format.js'
 import {
   buildClosingPayload,
   buildWhatsAppSummary,
@@ -51,6 +51,20 @@ describe('format utils', () => {
     expect(brandIcon('MFS_UNKNOWN_WALLET')).toBe('')
     expect(brandColor('MFS_BKASH')).toBe('#E2136E')
     expect(brandColor('CUSTOM_ITEM')).toBe('#0F766E')
+  })
+
+  it('detects numeric zero values without flagging empty strings or non-zero numbers', () => {
+    expect(isZeroValue(0)).toBe(true)
+    expect(isZeroValue('0')).toBe(true)
+    expect(isZeroValue('0.00')).toBe(true)
+    expect(isZeroValue('৳ 0')).toBe(true)
+    expect(isZeroValue('')).toBe(false)
+    expect(isZeroValue('   ')).toBe(false)
+    expect(isZeroValue(null)).toBe(false)
+    expect(isZeroValue(undefined)).toBe(false)
+    expect(isZeroValue(10)).toBe(false)
+    expect(isZeroValue('12.5')).toBe(false)
+    expect(isZeroValue('abc')).toBe(false)
   })
 })
 

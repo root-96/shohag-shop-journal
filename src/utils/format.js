@@ -17,6 +17,15 @@ export function fmtSigned(v) {
   return (n >= 0 ? '+' : '-') + fmtMoney(Math.abs(n))
 }
 
+export function isZeroValue(v) {
+  if (v === '' || v === null || v === undefined) return false
+  if (typeof v === 'number') return v === 0
+  const cleaned = String(v).replace(/[,\s৳]/g, '').trim()
+  if (!cleaned) return false
+  const n = Number(cleaned)
+  return Number.isFinite(n) && n === 0
+}
+
 export function brandColor(itemId) {
   const id = String(itemId || '')
   const key = Object.keys(BRAND_COLORS).find((k) => id.includes(k))

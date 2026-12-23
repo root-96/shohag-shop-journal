@@ -22,6 +22,39 @@ export function createCapitalStore({
     note: ''
   })
 
+  const capBaseline = reactive({
+    date: capForm.date,
+    direction: capForm.direction,
+    amount: capForm.amount,
+    type: capForm.type,
+    channel: capForm.channel,
+    note: capForm.note
+  })
+
+  function syncCapBaseline() {
+    capBaseline.date = capForm.date
+    capBaseline.direction = capForm.direction
+    capBaseline.amount = capForm.amount
+    capBaseline.type = capForm.type
+    capBaseline.channel = capForm.channel
+    capBaseline.note = capForm.note
+  }
+
+  function syncCapDateBaseline(nextDate) {
+    capBaseline.date = nextDate
+  }
+
+  function isCapFieldDirty(field) {
+    if (field === 'amount') {
+      const curEmpty = capForm.amount === '' || capForm.amount === null || capForm.amount === undefined
+      const baseEmpty = capBaseline.amount === '' || capBaseline.amount === null || capBaseline.amount === undefined
+      if (curEmpty && baseEmpty) return false
+      if (curEmpty || baseEmpty) return true
+      return Number(capForm.amount) !== Number(capBaseline.amount)
+    }
+    return String(capForm[field] ?? '').trim() !== String(capBaseline[field] ?? '').trim()
+  }
+
   const capitalTotals = computed(() => sumCapital(db.capital))
   const totalCapIn = computed(() => capitalTotals.value.totalIn)
   const totalCapOut = computed(() => capitalTotals.value.totalOut)
@@ -55,6 +88,7 @@ export function createCapitalStore({
       }
       capForm.amount = null
       capForm.note = ''
+      syncCapBaseline()
       showToast('লেনদেন যোগ হয়েছে')
     } catch (err) {
       showDialog({ title: 'Error', message: err.message || String(err), danger: true })
@@ -95,6 +129,9 @@ export function createCapitalStore({
     capitalChannels: CAPITAL_CHANNELS,
     totalCapIn,
     totalCapOut,
+    syncCapBaseline,
+    syncCapDateBaseline,
+    isCapFieldDirty,
     addCapital,
     deleteCapital
   }

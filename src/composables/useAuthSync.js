@@ -140,6 +140,7 @@ export function createAuthSyncStore({
     pinVerifiedDate.value = base
     verifiedPin.value = code
     appPin.value = code
+    draftPin.value = code
     safeWriteStr(STORAGE_KEYS.PIN_EXPIRES_ON, expires)
     safeWriteStr(STORAGE_KEYS.PIN_DAYS, String(days))
     safeWriteStr(STORAGE_KEYS.PIN_VERIFIED_DATE, base)
@@ -341,6 +342,17 @@ export function createAuthSyncStore({
     return connectSheet()
   }
 
+  function isSyncFieldDirty(field) {
+    if (field === 'url') {
+      const base = effectiveApiUrl.value || DEFAULT_API_URL
+      return String(draftApiUrl.value || '').trim() !== String(base || '').trim()
+    }
+    if (field === 'pin') {
+      return String(draftPin.value || '').trim() !== String(appPin.value || '').trim()
+    }
+    return false
+  }
+
   return {
     isGasHosted,
     allowLocalDemo,
@@ -371,6 +383,7 @@ export function createAuthSyncStore({
     connectSheet,
     useLocalMode,
     resetLocalDemo,
-    useDefaultSheet
+    useDefaultSheet,
+    isSyncFieldDirty
   }
 }

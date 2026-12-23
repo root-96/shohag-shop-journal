@@ -15,7 +15,39 @@ export function createSettingsStore({
   const settingsFilter = shallowRef('ALL')
   const settingsQuery = shallowRef('')
   const newItem = reactive({ category: 'CARD', displayName: '', unitPrice: null, note: '' })
+  const newItemBaseline = reactive({ category: 'CARD', displayName: '', unitPrice: null, note: '' })
+  const settingsBaseline = reactive({})
   const newPin = shallowRef('')
+
+  function syncSettingsBaseline() {
+    for (const k of Object.keys(settingsBaseline)) delete settingsBaseline[k]
+    for (const s of db.settings || []) {
+      settingsBaseline[s.itemId] = {
+        active: Boolean(s.active),
+        unitPrice: nonNeg(s.unitPrice)
+      }
+    }
+  }
+  syncSettingsBaseline()
+
+  function isSettingFieldDirty(item, field) {
+    const base = settingsBaseline[item.itemId]
+    if (!base) return true
+    if (field === 'active') return Boolean(item.active) !== base.active
+    if (field === 'unitPrice') return nonNeg(item.unitPrice) !== base.unitPrice
+    return false
+  }
+
+  function isNewItemFieldDirty(field) {
+    if (field === 'unitPrice') {
+      const curEmpty = newItem.unitPrice === '' || newItem.unitPrice === null || newItem.unitPrice === undefined
+      const baseEmpty = newItemBaseline.unitPrice === '' || newItemBaseline.unitPrice === null || newItemBaseline.unitPrice === undefined
+      if (curEmpty && baseEmpty) return false
+      if (curEmpty || baseEmpty) return true
+      return Number(newItem.unitPrice) !== Number(newItemBaseline.unitPrice)
+    }
+    return String(newItem[field] ?? '').trim() !== String(newItemBaseline[field] ?? '').trim()
+  }
 
   const filteredSettings = computed(() => {
     const q = settingsQuery.value.toLowerCase()
@@ -51,6 +83,7 @@ export function createSettingsStore({
         db.settings = itemsToSave
         persistLocal()
       }
+      syncSettingsBaseline()
       showToast(toastMessage)
       return true
     } catch (err) {
@@ -82,6 +115,7 @@ export function createSettingsStore({
       newItem.displayName = ''
       newItem.unitPrice = null
       newItem.note = ''
+      newItemBaseline.category = newItem.category
     }
     return ok
   }
@@ -122,6 +156,9 @@ export function createSettingsStore({
     newPin,
     filteredSettings,
     categoryCounts,
+    syncSettingsBaseline,
+    isSettingFieldDirty,
+    isNewItemFieldDirty,
     saveSettings,
     addSettingItem,
     updateAppPin

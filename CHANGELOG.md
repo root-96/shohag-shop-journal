@@ -2,6 +2,14 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v2.1.0] - 2026-12-24
+### Changed
+- **Shared UI & Input Standards (`AGENTS.md`):**
+  - Left-aligned all numeric inputs (`type="number"`, `inputmode="decimal"`, `inputmode="numeric":not(.pin-input)`), keeping `.pin-input` centered.
+  - Added `isZeroValue()` and `.input-zero` (`--input-zero-ink`) to render numeric `0` values in muted gray (including on `:focus` and when combined with `.input-dirty`), while blank inputs keep the `"0"` placeholder.
+  - Added amber `.input-dirty` highlighting (`--dirty-bg`, `--dirty-border`, `--dirty-ink`) comparing persisted editable fields against their saved/initial baselines across Daily Closing (including `copyPreviousDay`), Capital In/Out, Settings (items, new item, PIN), and the Google Sheet Sync modal until saved, reverted, or reloaded.
+  - Ensured `[aria-invalid="true"]` overrides `.input-dirty`, synced `draftPin` on `applyPinUnlock()` to avoid false-positive dirty highlights, and imported `isZeroValue` directly in components.
+
 ## [v2.0.2] - 2026-12-24
 ### Fixed
 - **Midnight Date Rollover & Expiry Cleanup:** Automatically advances `selectedDate` and `capForm.date` across midnight when they match the previous day (preserving explicitly selected historical dates) and clears in-memory ledger data when a session expires.

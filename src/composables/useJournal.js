@@ -29,6 +29,12 @@ export function createJournalStore({
   const formCardQty = reactive({})
   const formCash = shallowRef('')
   const formNotes = shallowRef('')
+  const savedBaseline = reactive({
+    balances: {},
+    cardQty: {},
+    cash: 0,
+    notes: ''
+  })
 
   const savedNonZeroIdsForDate = computed(() =>
     getSavedNonZeroIdsForDate(db.details, selectedDate.value)
@@ -102,25 +108,49 @@ export function createJournalStore({
 
   const summaryKpis = computed(() => computeSummaryKpis(db.capital, journalRows.value))
 
-  function loadDateIntoForm(dateStr) {
+  function loadDateIntoForm(dateStr, { updateBaseline = true } = {}) {
     Object.keys(formBalances).forEach((k) => delete formBalances[k])
     Object.keys(formCardQty).forEach((k) => delete formCardQty[k])
+    if (updateBaseline) {
+      Object.keys(savedBaseline.balances).forEach((k) => delete savedBaseline.balances[k])
+      Object.keys(savedBaseline.cardQty).forEach((k) => delete savedBaseline.cardQty[k])
+    }
     const dayDetails = db.details.filter((d) => d.date === dateStr)
     for (const it of db.settings) {
       const found = dayDetails.find((d) => d.itemId === it.itemId)
       if (it.category === 'CARD') {
         const q = found ? Number(found.qty) : 0
         formCardQty[it.itemId] = q > 0 ? q : ''
+        if (updateBaseline) savedBaseline.cardQty[it.itemId] = nonNeg(q)
       } else {
         const v = found ? Number(found.unitRate) : 0
         formBalances[it.itemId] = v > 0 ? v : ''
+        if (updateBaseline) savedBaseline.balances[it.itemId] = nonNeg(v)
       }
     }
     const j = db.journal.find((r) => r.date === dateStr)
     const cash = j ? Number(j.cashInHand || 0) : 0
+    const notes = j ? j.notes || '' : ''
     formCash.value = cash > 0 ? cash : ''
-    formNotes.value = j ? j.notes || '' : ''
+    formNotes.value = notes
+    if (updateBaseline) {
+      savedBaseline.cash = nonNeg(cash)
+      savedBaseline.notes = String(notes).trim()
+    }
   }
+
+  function isBalanceDirty(itemId) {
+    return nonNeg(formBalances[itemId]) !== nonNeg(savedBaseline.balances[itemId])
+  }
+
+  function isCardQtyDirty(itemId) {
+    return nonNeg(formCardQty[itemId]) !== nonNeg(savedBaseline.cardQty[itemId])
+  }
+
+  const isCashDirty = computed(() => nonNeg(formCash.value) !== nonNeg(savedBaseline.cash))
+  const isNotesDirty = computed(
+    () => String(formNotes.value || '').trim() !== String(savedBaseline.notes || '').trim()
+  )
 
   watch(selectedDate, (d) => loadDateIntoForm(d), { immediate: true })
 
@@ -137,7 +167,7 @@ export function createJournalStore({
   function copyPreviousDay() {
     const prev = prevJournalRow.value
     if (!prev) return showToast('আগের কোনো দিনের হিসাব নেই', 'info')
-    loadDateIntoForm(prev.date)
+    loadDateIntoForm(prev.date, { updateBaseline: false })
     showToast(`${fmtDate(prev.date)} থেকে ব্যালেন্স কপি হয়েছে`)
   }
 
@@ -194,6 +224,7 @@ export function createJournalStore({
         if (jIdx >= 0) db.journal[jIdx] = jRow
         else db.journal.unshift(jRow)
         persistLocal()
+        loadDateIntoForm(date, { updateBaseline: true })
       }
       showToast(`${fmtDate(date)} হিসাব সেভ হয়েছে`)
     } catch (err) {
@@ -223,6 +254,10 @@ export function createJournalStore({
     liveDailyPL,
     summaryKpis,
     loadDateIntoForm,
+    isBalanceDirty,
+    isCardQtyDirty,
+    isCashDirty,
+    isNotesDirty,
     stepCard,
     openDate,
     copyPreviousDay,

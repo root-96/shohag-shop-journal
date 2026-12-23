@@ -16,6 +16,7 @@ export function useAppStore() {
   let auth = null
   let journal = null
   let capital = null
+  let settings = null
 
   const ui = createUiStore()
 
@@ -28,6 +29,7 @@ export function useAppStore() {
     }
     if (capital && capital.capForm.date === prevToday) {
       capital.capForm.date = nextDate
+      capital.syncCapDateBaseline?.(nextDate)
     }
     if (auth && !auth.isUnlocked.value) {
       auth.lockNow()
@@ -42,6 +44,7 @@ export function useAppStore() {
     closeConnectModal: ui.closeConnectModal,
     onAfterDataLoad: () => {
       journal?.loadDateIntoForm(journal.selectedDate.value)
+      settings?.syncSettingsBaseline()
     }
   })
 
@@ -69,7 +72,7 @@ export function useAppStore() {
     showDialog: ui.showDialog
   })
 
-  const settings = createSettingsStore({
+  settings = createSettingsStore({
     db: auth.db,
     saving: auth.saving,
     pinSessionDays: auth.pinSessionDays,

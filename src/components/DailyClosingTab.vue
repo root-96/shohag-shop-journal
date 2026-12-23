@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useAppStore } from '../composables/useAppStore.js'
-import { fmtMoney } from '../utils/format.js'
+import { fmtMoney, isZeroValue } from '../utils/format.js'
 import BrandIcon from './shared/BrandIcon.vue'
 import DateStepper from './shared/DateStepper.vue'
 
@@ -72,6 +72,7 @@ const walletSections = computed(() => [
                 step="any"
                 inputmode="decimal"
                 class="form-control num fw-semibold"
+                :class="{ 'input-dirty': store.isBalanceDirty(item.itemId), 'input-zero': isZeroValue(store.formBalances[item.itemId]) }"
                 v-model.number="store.formBalances[item.itemId]"
                 placeholder="0"
               >
@@ -117,6 +118,7 @@ const walletSections = computed(() => [
               step="1"
               inputmode="numeric"
               class="form-control qty-input num"
+              :class="{ 'input-dirty': store.isCardQtyDirty(item.itemId), 'input-zero': isZeroValue(store.formCardQty[item.itemId]) }"
               v-model.number="store.formCardQty[item.itemId]"
               placeholder="0"
             >
@@ -152,6 +154,7 @@ const walletSections = computed(() => [
               step="any"
               inputmode="decimal"
               class="form-control form-control-lg num fw-bold"
+              :class="{ 'input-dirty': store.isCashDirty, 'input-zero': isZeroValue(store.formCash) }"
               v-model.number="store.formCash"
               placeholder="0"
             >
@@ -163,6 +166,7 @@ const walletSections = computed(() => [
             id="daily-notes"
             type="text"
             class="form-control form-control-lg"
+            :class="{ 'input-dirty': store.isNotesDirty }"
             v-model.trim="store.formNotes"
             placeholder="যেমন: দিনের বিশেষ হিসাব বা বাকি"
             enterkeyhint="done"

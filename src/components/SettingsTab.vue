@@ -1,5 +1,6 @@
 <script setup>
 import { useAppStore } from '../composables/useAppStore.js'
+import { isZeroValue } from '../utils/format.js'
 import BrandIcon from './shared/BrandIcon.vue'
 
 const store = useAppStore()
@@ -49,6 +50,7 @@ const store = useAppStore()
             <input
               :id="'sw-' + s.itemId"
               class="form-check-input"
+              :class="{ 'input-dirty': store.isSettingFieldDirty(s, 'active') }"
               type="checkbox"
               v-model="s.active"
               :aria-label="'Toggle ' + s.displayName"
@@ -72,6 +74,7 @@ const store = useAppStore()
             step="any"
             inputmode="decimal"
             class="form-control num"
+            :class="{ 'input-dirty': store.isSettingFieldDirty(s, 'unitPrice'), 'input-zero': isZeroValue(s.unitPrice) }"
             v-model.number="s.unitPrice"
             :aria-label="s.displayName + ' unit price'"
           >
@@ -87,7 +90,7 @@ const store = useAppStore()
       <form class="row g-2 align-items-end" @submit.prevent="store.addSettingItem">
         <div class="col-4 col-md-2">
           <label for="new-cat" class="visually-hidden">Category</label>
-          <select id="new-cat" class="form-select form-select-sm" v-model="store.newItem.category">
+          <select id="new-cat" class="form-select form-select-sm" :class="{ 'input-dirty': store.isNewItemFieldDirty('category') }" v-model="store.newItem.category">
             <option value="MFS">MFS</option>
             <option value="SIM">SIM</option>
             <option value="CARD">CARD</option>
@@ -99,6 +102,7 @@ const store = useAppStore()
             id="new-name"
             type="text"
             class="form-control form-control-sm"
+            :class="{ 'input-dirty': store.isNewItemFieldDirty('displayName') }"
             v-model.trim="store.newItem.displayName"
             placeholder="নাম (যেমন: GP ৫৯৳ মিনিট কার্ড)"
             required
@@ -113,6 +117,7 @@ const store = useAppStore()
             step="any"
             inputmode="decimal"
             class="form-control form-control-sm num"
+            :class="{ 'input-dirty': store.isNewItemFieldDirty('unitPrice'), 'input-zero': isZeroValue(store.newItem.unitPrice) }"
             v-model.number="store.newItem.unitPrice"
             placeholder="দর"
             required
@@ -124,6 +129,7 @@ const store = useAppStore()
             id="new-note"
             type="text"
             class="form-control form-control-sm"
+            :class="{ 'input-dirty': store.isNewItemFieldDirty('note') }"
             v-model.trim="store.newItem.note"
             placeholder="নোট"
           >
@@ -154,6 +160,7 @@ const store = useAppStore()
             spellcheck="false"
             autocapitalize="none"
             class="form-control form-control-sm num"
+            :class="{ 'input-dirty': Boolean(store.newPin) }"
             v-model.trim="store.newPin"
             placeholder="নতুন ৪-৮ সংখ্যার পিন"
             required

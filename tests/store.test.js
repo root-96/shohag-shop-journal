@@ -229,4 +229,49 @@ describe('useAppStore integration', () => {
     dlg.close('confirm')
     expect(await second).toBe(true)
   })
+
+  it('tracks dirty state across daily closing (including copyPreviousDay), capital, and settings until saved', async () => {
+    localStorage.setItem(STORAGE_KEYS.API_URL, '')
+    const { useAppStore } = await import('../src/composables/useAppStore.js')
+    const store = useAppStore()
+
+    // Daily closing: clean on load, dirty on change, clean on revert, dirty on copyPreviousDay, clean after saveClosing
+    store.selectedDate = '2026-12-06'
+    await Promise.resolve()
+    const origBkash = store.formBalances.MFS_BKASH
+    expect(store.isBalanceDirty('MFS_BKASH')).toBe(false)
+    expect(store.isCashDirty).toBe(false)
+
+    store.formBalances.MFS_BKASH = Number(origBkash) + 500
+    expect(store.isBalanceDirty('MFS_BKASH')).toBe(true)
+    store.formBalances.MFS_BKASH = origBkash
+    expect(store.isBalanceDirty('MFS_BKASH')).toBe(false)
+
+    store.copyPreviousDay()
+    expect(store.isCashDirty).toBe(true)
+    await store.saveClosing()
+    expect(store.isCashDirty).toBe(false)
+    expect(store.isBalanceDirty('MFS_BKASH')).toBe(false)
+
+    // Capital form
+    expect(store.isCapFieldDirty('amount')).toBe(false)
+    store.capForm.amount = 2500
+    expect(store.isCapFieldDirty('amount')).toBe(true)
+    await store.addCapital()
+    expect(store.isCapFieldDirty('amount')).toBe(false)
+
+    // Settings
+    const target = store.db.settings[0]
+    expect(store.isSettingFieldDirty(target, 'unitPrice')).toBe(false)
+    target.unitPrice = Number(target.unitPrice) + 5
+    expect(store.isSettingFieldDirty(target, 'unitPrice')).toBe(true)
+    await store.saveSettings()
+    expect(store.isSettingFieldDirty(target, 'unitPrice')).toBe(false)
+
+    // Sync modal PIN matches freshly unlocked PIN (no false-positive dirty state)
+    store.applyPinUnlock('1234', { unlockDays: 1 })
+    expect(store.isSyncFieldDirty('pin')).toBe(false)
+    store.draftPin = '5678'
+    expect(store.isSyncFieldDirty('pin')).toBe(true)
+  })
 })

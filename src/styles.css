@@ -34,6 +34,16 @@
   --gate-glow-light: #E4EEEB;
   --gate-glow-dark: #1E242D;
 
+  /* Zero-value gray text & unsaved dirty-input highlight tokens */
+  --input-zero-ink-light: #6E7781;
+  --input-zero-ink-dark: #8B949E;
+  --dirty-bg-light: #FEF3C7;
+  --dirty-bg-dark: #3B270C;
+  --dirty-border-light: #D97706;
+  --dirty-border-dark: #F59E0B;
+  --dirty-ink-light: #78350F;
+  --dirty-ink-dark: #FDE68A;
+
   /* Semantic tokens (light default + prefers-color-scheme fallback) */
   --bg-canvas: var(--bg-canvas-light);
   --surface: var(--surface-light);
@@ -49,6 +59,10 @@
   --row-line: var(--row-line-light);
   --input-border: var(--input-border-light);
   --gate-glow: var(--gate-glow-light);
+  --input-zero-ink: var(--input-zero-ink-light);
+  --dirty-bg: var(--dirty-bg-light);
+  --dirty-border: var(--dirty-border-light);
+  --dirty-ink: var(--dirty-ink-light);
 
   @media (prefers-color-scheme: dark) {
     --bg-canvas: var(--bg-canvas-dark);
@@ -65,6 +79,10 @@
     --row-line: var(--row-line-dark);
     --input-border: var(--input-border-dark);
     --gate-glow: var(--gate-glow-dark);
+    --input-zero-ink: var(--input-zero-ink-dark);
+    --dirty-bg: var(--dirty-bg-dark);
+    --dirty-border: var(--dirty-border-dark);
+    --dirty-ink: var(--dirty-ink-dark);
   }
 
   @supports (color: light-dark(white, black)) {
@@ -82,6 +100,10 @@
     --row-line: light-dark(var(--row-line-light), var(--row-line-dark));
     --input-border: light-dark(var(--input-border-light), var(--input-border-dark));
     --gate-glow: light-dark(var(--gate-glow-light), var(--gate-glow-dark));
+    --input-zero-ink: light-dark(var(--input-zero-ink-light), var(--input-zero-ink-dark));
+    --dirty-bg: light-dark(var(--dirty-bg-light), var(--dirty-bg-dark));
+    --dirty-border: light-dark(var(--dirty-border-light), var(--dirty-border-dark));
+    --dirty-ink: light-dark(var(--dirty-ink-light), var(--dirty-ink-dark));
   }
 
   /* Reflect manual <meta name="color-scheme"> override back into CSS cascade */
@@ -259,6 +281,55 @@
   color: var(--ink);
 }
 
+/* Unsaved dirty-input highlight (overrides light & dark Bootstrap defaults) */
+.form-control.input-dirty,
+.form-select.input-dirty,
+.date-picker-wrap.input-dirty,
+[data-bs-theme="dark"] .form-control.input-dirty,
+[data-bs-theme="dark"] .form-select.input-dirty,
+[data-bs-theme="dark"] .date-picker-wrap.input-dirty {
+  background-color: var(--dirty-bg);
+  border-color: var(--dirty-border);
+  color: var(--dirty-ink);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dirty-border) 35%, transparent);
+}
+
+.form-control.input-dirty:focus,
+.form-select.input-dirty:focus,
+[data-bs-theme="dark"] .form-control.input-dirty:focus,
+[data-bs-theme="dark"] .form-select.input-dirty:focus {
+  background-color: var(--dirty-bg);
+  border-color: var(--dirty-border);
+  color: var(--dirty-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dirty-border) 35%, transparent);
+}
+
+.form-check-input.input-dirty {
+  border-color: var(--dirty-border);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dirty-border) 40%, transparent);
+}
+
+/* Validation error always overrides dirty highlight */
+.form-control[aria-invalid="true"],
+[data-bs-theme="dark"] .form-control[aria-invalid="true"],
+.form-control.input-dirty[aria-invalid="true"],
+[data-bs-theme="dark"] .form-control.input-dirty[aria-invalid="true"] {
+  border-color: var(--loss);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--loss) 28%, transparent);
+}
+
+/* Zero-value muted gray text (wins over dirty ink while keeping amber background) */
+.form-control.input-zero,
+[data-bs-theme="dark"] .form-control.input-zero,
+.form-control.input-zero:focus,
+[data-bs-theme="dark"] .form-control.input-zero:focus,
+.form-control.input-dirty.input-zero,
+[data-bs-theme="dark"] .form-control.input-dirty.input-zero,
+.form-control.input-dirty.input-zero:focus,
+[data-bs-theme="dark"] .form-control.input-dirty.input-zero:focus {
+  color: var(--input-zero-ink);
+}
+
 [data-bs-theme="dark"] .reconcile-bar {
   background: linear-gradient(180deg, #1B222C 0%, #202833 100%);
   border-bottom: 1px solid rgba(45, 212, 191, 0.3);
@@ -428,8 +499,14 @@ body {
 
 .qty-input {
   width: 58px;
-  text-align: center;
+  text-align: left;
   font-weight: 600;
+}
+
+input[type="number"],
+input[inputmode="decimal"],
+input[inputmode="numeric"]:not(.pin-input) {
+  text-align: left;
 }
 
 input[type="number"] {

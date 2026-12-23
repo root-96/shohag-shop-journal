@@ -6,12 +6,14 @@ const {
   id,
   ariaLabel = 'Select date',
   required = false,
-  flexFill = false
+  flexFill = false,
+  dirty = false
 } = defineProps({
   id: { type: String, required: true },
   ariaLabel: { type: String, default: 'Select date' },
   required: { type: Boolean, default: false },
-  flexFill: { type: Boolean, default: false }
+  flexFill: { type: Boolean, default: false },
+  dirty: { type: Boolean, default: false }
 })
 
 const date = defineModel({ type: String, required: true })
@@ -35,7 +37,7 @@ function onInput(e) {
     <button type="button" class="btn btn-sm btn-outline-secondary" @click="shift(-1)" aria-label="Previous day">
       <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
     </button>
-    <span class="date-picker-wrap" :class="{ 'flex-grow-1': flexFill }">
+    <span class="date-picker-wrap" :class="{ 'flex-grow-1': flexFill, 'input-dirty': dirty }">
       <i class="fa-regular fa-calendar me-1 text-secondary" aria-hidden="true"></i>
       <span class="num fw-semibold">{{ fmtDate(date) }}</span>
       <input

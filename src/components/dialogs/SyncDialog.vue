@@ -44,6 +44,7 @@ onUnmounted(() => {
             spellcheck="false"
             autocapitalize="none"
             class="form-control form-control-sm"
+            :class="{ 'input-dirty': store.isSyncFieldDirty('url') }"
             v-model.trim="store.draftApiUrl"
             placeholder="https://script.google.com/macros/s/.../exec"
             required
@@ -60,6 +61,7 @@ onUnmounted(() => {
             spellcheck="false"
             autocapitalize="none"
             class="form-control form-control-sm"
+            :class="{ 'input-dirty': store.isSyncFieldDirty('pin') }"
             v-model.trim="store.draftPin"
             placeholder="যদি Apps Script-এ APP_PIN সেট করা থাকে"
           >

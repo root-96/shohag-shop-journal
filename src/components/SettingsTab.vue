@@ -11,12 +11,12 @@ const store = useAppStore()
     <div class="ledger-card p-3 mb-3">
       <search aria-label="Filter settings items">
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
-          <div class="btn-group btn-group-sm" role="group" aria-label="Category filter">
+          <div class="cat-scroller" role="group" aria-label="Category filter">
             <button
               v-for="cat in ['ALL', 'MFS', 'SIM', 'CARD']"
               :key="cat"
               type="button"
-              class="btn"
+              class="btn btn-sm text-nowrap"
               :class="store.settingsFilter === cat ? 'btn-success' : 'btn-outline-secondary'"
               :aria-pressed="store.settingsFilter === cat"
               @click="store.settingsFilter = cat"
@@ -24,18 +24,18 @@ const store = useAppStore()
               {{ cat }} ({{ store.categoryCounts[cat] }})
             </button>
           </div>
-          <div class="d-flex gap-2 flex-grow-1 justify-content-end">
+          <div class="d-flex gap-2 flex-grow-1 justify-content-sm-end settings-actions">
             <label for="settings-search" class="visually-hidden">Search items</label>
             <input
               id="settings-search"
               type="search"
               class="form-control form-control-sm settings-search"
               v-model.trim="store.settingsQuery"
-              placeholder="নাম দিয়ে খুঁজুন..."
+              placeholder="নাম দিয়ে খুঁজুন…"
               spellcheck="false"
               enterkeyhint="search"
             >
-            <button type="button" class="btn btn-sm btn-success text-nowrap" :disabled="store.saving" @click="store.saveSettings()">
+            <button type="button" class="btn btn-sm btn-success text-nowrap flex-shrink-0" :disabled="store.saving" @click="store.saveSettings()">
               <i class="fa-solid fa-check me-1" aria-hidden="true"></i>Save Settings
             </button>
           </div>

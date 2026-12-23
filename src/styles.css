@@ -360,10 +360,23 @@
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
 }
 
+[data-bs-theme="dark"] .btn-link:not(.text-danger) {
+  color: var(--accent-text);
+}
+
+[data-bs-theme="dark"] .fa-wifi.text-success {
+  color: var(--profit) !important;
+}
+
 .badge-subtle {
   background-color: var(--surface-subtle);
   color: var(--ink);
   border-color: var(--line) !important;
+}
+
+html {
+  scroll-padding-top: calc(7rem + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 body {
@@ -371,7 +384,17 @@ body {
   color: var(--ink);
   font-family: 'Noto Sans Bengali', 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 15px;
-  padding-bottom: 5rem;
+  font-size-adjust: from-font;
+  overflow-wrap: break-word;
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+button, a, input, select, textarea, [role="button"], [role="tab"] {
+  touch-action: manipulation;
 }
 
 .num {
@@ -387,6 +410,10 @@ body {
 .topbar {
   background: var(--surface);
   border-bottom: 1px solid var(--line);
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+  padding-bottom: 0.5rem;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 /* Signature element: deep Bengal-green sticky reconciliation bar */
@@ -444,6 +471,8 @@ body {
   gap: 0.65rem;
   padding: 0.55rem 0.9rem;
   border-bottom: 1px solid var(--row-line);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
 }
 
 .ledger-row:last-child { border-bottom: 0; }
@@ -524,6 +553,25 @@ input[type="number"]:focus::placeholder {
   color: transparent;
 }
 
+/* Clean horizontal pill scrollers (touch scroll without thick native scrollbars) */
+.cat-scroller,
+.tab-scroller {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cat-scroller::-webkit-scrollbar,
+.tab-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.cat-scroller .btn {
+  flex: none;
+}
+
 .nav-pills .nav-link {
   position: relative;
   color: var(--ink-muted);
@@ -551,6 +599,7 @@ input[type="number"]:focus::placeholder {
 .text-loss { color: var(--loss) !important; }
 
 .pin-gate {
+  min-height: 100dvh;
   background: radial-gradient(circle at top, var(--gate-glow) 0%, var(--bg-canvas) 65%);
 }
 
@@ -568,7 +617,19 @@ input[type="number"]:focus::placeholder {
   background: var(--surface);
   border-top: 1px solid var(--line);
   padding: 0.55rem 0.85rem;
-  padding-bottom: calc(0.55rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(0.55rem + env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.85rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.85rem, env(safe-area-inset-right, 0px));
+}
+
+.icon-action-btn {
+  position: relative;
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
 }
 
 .version-badge {
@@ -594,8 +655,21 @@ input[type="number"]:focus::placeholder {
   min-width: 86px;
 }
 
+.settings-actions {
+  width: 100%;
+}
+
 .settings-search {
-  max-width: 220px;
+  width: 100%;
+}
+
+@media (min-width: 576px) {
+  .settings-actions {
+    width: auto;
+  }
+  .settings-search {
+    max-width: 240px;
+  }
 }
 
 .price-input {
@@ -645,7 +719,7 @@ dialog::backdrop {
 /* Native [popover="manual"] toast */
 .app-toast {
   position: fixed;
-  inset: 1rem 1rem auto auto;
+  inset: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) auto auto;
   margin: 0;
   padding: 0.65rem 1rem;
   border-radius: 10px;
@@ -751,7 +825,10 @@ dialog::backdrop {
 @media (max-width: 576px) {
   .reconcile-value { font-size: 0.96rem; }
   .money-input { width: 118px; }
-  .nav-pills .nav-link { font-size: 0.84rem; padding: 0.42rem 0.55rem; }
+  .qty-input { width: 52px; }
+  .card-line-total { min-width: 72px; }
+  .nav-pills .nav-link { font-size: 0.76rem; padding: 0.4rem 0.42rem; }
+  .nav-pills .nav-link i { font-size: 0.74rem; margin-inline-end: 0.2rem !important; }
   .form-control,
   .form-select {
     font-size: max(1rem, 1em);
@@ -759,6 +836,25 @@ dialog::backdrop {
 }
 
 @media (pointer: coarse) {
+  .icon-action-btn::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  .qty-stepper-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .topbar .btn-sm {
+    min-width: 38px;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cat-scroller .btn-sm {
+    min-height: 36px;
+  }
   .date-picker-wrap,
   .btn-sm,
   .form-control-sm,

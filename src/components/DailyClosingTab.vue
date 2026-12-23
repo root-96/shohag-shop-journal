@@ -37,11 +37,11 @@ const walletSections = computed(() => [
           {{ store.isSavedDay ? 'Saved' : 'New Entry' }}
         </span>
       </div>
-      <div class="d-flex gap-2">
-        <button type="button" class="btn btn-sm btn-outline-secondary" @click="store.copyPreviousDay">
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" @click="store.copyPreviousDay">
           <i class="fa-regular fa-copy me-1" aria-hidden="true"></i>গত দিনের ব্যালেন্স আনুন
         </button>
-        <button type="button" class="btn btn-sm btn-outline-success" @click="store.copyWhatsAppSummary">
+        <button type="button" class="btn btn-sm btn-outline-success text-nowrap" @click="store.copyWhatsAppSummary">
           <i class="fa-brands fa-whatsapp me-1" aria-hidden="true"></i>Copy Summary
         </button>
       </div>
@@ -58,7 +58,7 @@ const walletSections = computed(() => [
             <span class="num fw-bold" :class="sec.cls">{{ fmtMoney(sec.total) }}</span>
           </div>
           <div v-for="item in sec.items" :key="item.itemId" class="ledger-row">
-            <label :for="'bal-' + item.itemId" class="d-flex align-items-center gap-2 text-truncate mb-0">
+            <label :for="'bal-' + item.itemId" class="d-flex align-items-center gap-2 min-w-0 text-truncate mb-0">
               <BrandIcon :item-id="item.itemId" />
               <span class="text-truncate fw-medium">{{ item.displayName }}</span>
               <span v-if="!item.active" class="badge badge-subtle border flex-shrink-0">Inactive</span>
@@ -91,7 +91,7 @@ const walletSections = computed(() => [
         <span class="num fw-bold">{{ fmtMoney(store.liveCardsTotal) }}</span>
       </div>
       <div v-for="item in store.visibleCardItems" :key="item.itemId" class="ledger-row flex-wrap">
-        <label :for="'qty-' + item.itemId" class="d-flex align-items-center gap-2 mb-0">
+        <label :for="'qty-' + item.itemId" class="d-flex align-items-center gap-2 min-w-0 mb-0">
           <BrandIcon :item-id="item.itemId" lazy />
           <div>
             <div class="fw-medium lh-sm">
@@ -101,11 +101,11 @@ const walletSections = computed(() => [
             <small class="text-secondary num">দর: {{ fmtMoney(item.unitPrice) }} / টি</small>
           </div>
         </label>
-        <div class="d-flex align-items-center gap-2 ms-auto">
-          <div class="input-group input-group-sm">
+        <div class="d-flex align-items-center gap-2 ms-auto flex-nowrap">
+          <div class="input-group input-group-sm flex-nowrap">
             <button
               type="button"
-              class="btn btn-outline-secondary"
+              class="btn btn-outline-secondary qty-stepper-btn"
               @click="store.stepCard(item.itemId, -1)"
               :aria-label="'Decrease ' + item.displayName + ' quantity'"
             >
@@ -124,14 +124,14 @@ const walletSections = computed(() => [
             >
             <button
               type="button"
-              class="btn btn-outline-secondary"
+              class="btn btn-outline-secondary qty-stepper-btn"
               @click="store.stepCard(item.itemId, 1)"
               :aria-label="'Increase ' + item.displayName + ' quantity'"
             >
               <i class="fa-solid fa-plus" aria-hidden="true"></i>
             </button>
           </div>
-          <div class="text-end num fw-bold card-line-total">
+          <div class="text-end num fw-bold card-line-total text-nowrap">
             {{ fmtMoney((Number(store.formCardQty[item.itemId]) || 0) * Number(item.unitPrice || 0)) }}
           </div>
         </div>
@@ -179,7 +179,7 @@ const walletSections = computed(() => [
     <div class="d-none d-md-flex justify-content-end gap-2">
       <button type="button" class="btn btn-success btn-lg px-4" :disabled="store.saving" @click="store.saveClosing">
         <i class="fa-solid me-2" :class="store.saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
-        {{ store.saving ? 'Saving...' : 'Save Daily Closing' }}
+        {{ store.saving ? 'Saving…' : 'Save Daily Closing' }}
       </button>
     </div>
   </section>

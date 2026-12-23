@@ -6,13 +6,13 @@ const store = useAppStore()
 </script>
 
 <template>
-  <main class="pin-gate d-flex align-items-center justify-content-center min-vh-100 p-3">
+  <main class="pin-gate d-flex align-items-center justify-content-center p-3">
     <div class="ledger-card p-4 w-100 pin-card">
       <div class="text-center mb-3">
         <span class="badge rounded-3 p-3 mb-2 brand-badge">
           <i class="fa-solid fa-lock fs-4" aria-hidden="true"></i>
         </span>
-        <h1 class="h5 fw-bold mb-1">{{ store.shopName }}</h1>
+        <h1 class="h5 fw-bold mb-1" translate="no">{{ store.shopName }}</h1>
         <p id="pin-hint" class="small text-secondary mb-0">আজকের হিসাব দেখতে পিন দিন (দিনে একবার)</p>
       </div>
       <form @submit.prevent="store.unlockWithPin">
@@ -34,7 +34,6 @@ const store = useAppStore()
             class="form-control text-center num fw-bold pin-input"
             v-model.trim="store.pinInput"
             placeholder="••••"
-            autofocus
           >
           <button
             type="button"
@@ -51,7 +50,7 @@ const store = useAppStore()
         </div>
         <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold" :disabled="store.pinChecking">
           <i class="fa-solid me-2" :class="store.pinChecking ? 'fa-spinner fa-spin' : 'fa-unlock'" aria-hidden="true"></i>
-          {{ store.pinChecking ? 'যাচাই হচ্ছে...' : 'আনলক করুন (Unlock)' }}
+          {{ store.pinChecking ? 'যাচাই হচ্ছে…' : 'আনলক করুন (Unlock)' }}
         </button>
       </form>
       <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top small text-secondary">

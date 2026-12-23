@@ -128,7 +128,7 @@ const store = useAppStore()
               <td data-label="মুছুন" class="text-end">
                 <button
                   type="button"
-                  class="btn btn-sm btn-link text-danger p-0"
+                  class="btn btn-sm btn-link text-danger p-0 icon-action-btn"
                   @click="store.deleteCapital(c.txnId)"
                   :aria-label="'Delete ' + c.txnId"
                 >

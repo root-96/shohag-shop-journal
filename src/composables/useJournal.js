@@ -151,6 +151,14 @@ export function createJournalStore({
   const isNotesDirty = computed(
     () => String(formNotes.value || '').trim() !== String(savedBaseline.notes || '').trim()
   )
+  const hasUnsavedDaily = computed(
+    () =>
+      isCashDirty.value ||
+      isNotesDirty.value ||
+      visibleMfsItems.value.some((it) => isBalanceDirty(it.itemId)) ||
+      visibleSimItems.value.some((it) => isBalanceDirty(it.itemId)) ||
+      visibleCardItems.value.some((it) => isCardQtyDirty(it.itemId))
+  )
 
   watch(selectedDate, (d) => loadDateIntoForm(d), { immediate: true })
 
@@ -258,6 +266,7 @@ export function createJournalStore({
     isCardQtyDirty,
     isCashDirty,
     isNotesDirty,
+    hasUnsavedDaily,
     stepCard,
     openDate,
     copyPreviousDay,

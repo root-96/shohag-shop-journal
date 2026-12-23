@@ -2,6 +2,13 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v2.1.1] - 2026-12-24
+### Improved (Android Mobile UX, Touch Targets & Layout Polish)
+- **Text Scaling & Safe Areas:** Added `<meta name="text-scale" content="scale">`, `font-size-adjust: from-font`, `text-wrap: balance` on headings, `overflow-wrap: break-word` on `body`, `scroll-padding-top`/`scroll-padding-bottom` on `html`, and `env(safe-area-inset-*)` insets on `.topbar`, `.mobile-save-dock`, and `.app-toast`.
+- **Touch Targets & Performance:** Added `touch-action: manipulation` on interactive controls, `content-visibility: auto` on `.ledger-row`, `min-height: 100dvh` on `.pin-gate`, and `@media (pointer: coarse)` hit areas (40×40px `.qty-stepper-btn`, expanded `::after` tap target on `.icon-action-btn`, compact `38×38px` `.topbar .btn-sm`, `36px` `.cat-scroller` pills).
+- **Single-Row Mobile Header, Tabs & Settings:** Made `TopBar` single-row at `390px` (compact sync icon button on narrow screens, `translate="no"` on shop name), converted `AppTabs` into a `<nav>` + hidden-scrollbar `.tab-scroller` fitted cleanly on one row at `390px`, added `.cat-scroller` + responsive `.settings-actions` / `.settings-search`, removed eager `autofocus` on `#pin-login`, and replaced `...` with `…`.
+- **Unsaved Changes Guard:** Added `hasUnsavedDaily` and `hasUnsavedSettings` computeds with a `beforeunload` warning while unlocked.
+
 ## [v2.1.0] - 2026-12-24
 ### Changed
 - **Shared UI & Input Standards (`AGENTS.md`):**

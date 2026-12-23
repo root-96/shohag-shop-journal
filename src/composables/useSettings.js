@@ -38,6 +38,12 @@ export function createSettingsStore({
     return false
   }
 
+  const hasUnsavedSettings = computed(() =>
+    (db.settings || []).some(
+      (s) => isSettingFieldDirty(s, 'active') || isSettingFieldDirty(s, 'unitPrice')
+    )
+  )
+
   function isNewItemFieldDirty(field) {
     if (field === 'unitPrice') {
       const curEmpty = newItem.unitPrice === '' || newItem.unitPrice === null || newItem.unitPrice === undefined
@@ -159,6 +165,7 @@ export function createSettingsStore({
     syncSettingsBaseline,
     isSettingFieldDirty,
     isNewItemFieldDirty,
+    hasUnsavedSettings,
     saveSettings,
     addSettingItem,
     updateAppPin

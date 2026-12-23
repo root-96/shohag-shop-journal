@@ -71,6 +71,13 @@ function onAppInstalled() {
   store.showToast('অ্যাপ ইনস্টল হয়েছে!')
 }
 
+function onBeforeUnload(e) {
+  if (store.isUnlocked && (store.hasUnsavedDaily || store.hasUnsavedSettings)) {
+    e.preventDefault()
+    e.returnValue = ''
+  }
+}
+
 onMounted(async () => {
   store.applyTheme()
   setupDialogLightDismissFallback()
@@ -84,6 +91,7 @@ onMounted(async () => {
   window.addEventListener('focus', store.refreshTodayDate)
   window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt)
   window.addEventListener('appinstalled', onAppInstalled)
+  window.addEventListener('beforeunload', onBeforeUnload)
 
   if (store.deferredInstallPrompt) {
     store.scheduleInstallPopup(400, store.isGasHosted)
@@ -117,6 +125,7 @@ onUnmounted(() => {
   window.removeEventListener('focus', store.refreshTodayDate)
   window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt)
   window.removeEventListener('appinstalled', onAppInstalled)
+  window.removeEventListener('beforeunload', onBeforeUnload)
 })
 </script>
 

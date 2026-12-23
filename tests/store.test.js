@@ -244,8 +244,10 @@ describe('useAppStore integration', () => {
 
     store.formBalances.MFS_BKASH = Number(origBkash) + 500
     expect(store.isBalanceDirty('MFS_BKASH')).toBe(true)
+    expect(store.hasUnsavedDaily).toBe(true)
     store.formBalances.MFS_BKASH = origBkash
     expect(store.isBalanceDirty('MFS_BKASH')).toBe(false)
+    expect(store.hasUnsavedDaily).toBe(false)
 
     store.copyPreviousDay()
     expect(store.isCashDirty).toBe(true)
@@ -265,8 +267,10 @@ describe('useAppStore integration', () => {
     expect(store.isSettingFieldDirty(target, 'unitPrice')).toBe(false)
     target.unitPrice = Number(target.unitPrice) + 5
     expect(store.isSettingFieldDirty(target, 'unitPrice')).toBe(true)
+    expect(store.hasUnsavedSettings).toBe(true)
     await store.saveSettings()
     expect(store.isSettingFieldDirty(target, 'unitPrice')).toBe(false)
+    expect(store.hasUnsavedSettings).toBe(false)
 
     // Sync modal PIN matches freshly unlocked PIN (no false-positive dirty state)
     store.applyPinUnlock('1234', { unlockDays: 1 })

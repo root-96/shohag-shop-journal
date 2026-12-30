@@ -2,6 +2,12 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v2.1.3] - 2026-12-31
+### Added & Improved
+- **Full-Screen Saving Overlay (`SavingDialog`):** Added a non-dismissible native modal `<dialog>` (`closedby="none"`, `@cancel.prevent`) across all write/mutation actions (`saveClosing`, `addCapital`, `deleteCapital`, `saveSettings`, `addSettingItem`, `updateAppPin`, `connectSheet`) with action-specific Bengali status labels, mobile keyboard blur on open, and closing before showing success toasts or error dialogs.
+- **In-Flight Save Guards:** Disabled `Add Item`, capital delete, TopBar sync, and `SyncDialog` demo actions while saving; skipped `refreshLive()` and deferred the one-time PWA install popup during active saves; warned on `beforeunload` while a save is in progress.
+- **Local Demo Delay:** Added `LOCAL_DEMO_DELAY_MS` (`650ms` for writes, `350ms` for PIN unlock) so progress indicators are clearly visible in Local Demo mode while remaining instant in Vitest.
+
 ## [v2.1.2] - 2026-12-31
 ### Fixed & Improved
 - **Line-Total Fallback:** Added `detailLineTotal()` fallback (`qty × unitRate`) in `computeJournalRows()` when a detail row's `lineTotal` is missing or `0`.

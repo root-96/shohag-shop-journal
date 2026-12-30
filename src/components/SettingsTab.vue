@@ -135,7 +135,7 @@ const store = useAppStore()
           >
         </div>
         <div class="col-12 col-md-2">
-          <button type="submit" class="btn btn-sm btn-outline-primary w-100">Add Item</button>
+          <button type="submit" class="btn btn-sm btn-outline-primary w-100" :disabled="store.saving">Add Item</button>
         </div>
       </form>
     </div>

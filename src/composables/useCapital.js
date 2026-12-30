@@ -7,6 +7,8 @@ export function createCapitalStore({
   today,
   db,
   saving,
+  startSaving,
+  stopSaving,
   callBackend,
   applyServerData,
   persistLocal,
@@ -72,7 +74,7 @@ export function createCapitalStore({
 
   async function addCapital() {
     if (saving.value || !capForm.amount || capForm.amount <= 0) return
-    saving.value = true
+    startSaving('লেনদেন যোগ হচ্ছে…')
     try {
       const remote = await callBackend('addCapital', { ...capForm })
       if (remote) applyServerData(remote)
@@ -100,11 +102,13 @@ export function createCapitalStore({
       capForm.amount = null
       capForm.note = ''
       syncCapBaseline()
+      stopSaving()
       showToast('লেনদেন যোগ হয়েছে')
     } catch (err) {
+      stopSaving()
       showDialog({ title: 'Error', message: err.message || String(err), danger: true })
     } finally {
-      saving.value = false
+      stopSaving()
     }
   }
 
@@ -118,7 +122,7 @@ export function createCapitalStore({
       danger: true
     })
     if (!confirmed) return
-    saving.value = true
+    startSaving('লেনদেন মুছে ফেলা হচ্ছে…')
     try {
       const remote = await callBackend('deleteCapital', { txnId })
       if (remote) applyServerData(remote)
@@ -126,11 +130,13 @@ export function createCapitalStore({
         db.capital = db.capital.filter((c) => c.txnId !== txnId)
         persistLocal()
       }
+      stopSaving()
       showToast('মুছে ফেলা হয়েছে')
     } catch (err) {
+      stopSaving()
       showDialog({ title: 'Error', message: err.message || String(err), danger: true })
     } finally {
-      saving.value = false
+      stopSaving()
     }
   }
 

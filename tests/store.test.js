@@ -346,4 +346,103 @@ describe('useAppStore integration', () => {
     expect(store.cardRateFor(card)).toBe(origPrice + 20)
     expect(store.liveCardsTotal).toBe(2 * (origPrice + 20))
   })
+
+  it('tracks saving and savingLabel during mutations and clears before opening error dialogs', async () => {
+    localStorage.setItem(STORAGE_KEYS.API_URL, 'https://example.com/exec')
+    let resolveReq
+    let rejectReq
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveReq = resolve
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectReq = reject
+          })
+      )
+
+    const { useAppStore } = await import('../src/composables/useAppStore.js')
+    const store = useAppStore()
+
+    // 1. addCapital success lifecycle
+    store.capForm.amount = 500
+    const addPromise = store.addCapital()
+    expect(store.saving).toBe(true)
+    expect(store.savingLabel).toBe('লেনদেন যোগ হচ্ছে…')
+
+    resolveReq({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        data: { config: { Shop_Name: 'Test' }, settings: [], capital: [], details: [], journal: [] }
+      })
+    })
+    await addPromise
+    expect(store.saving).toBe(false)
+    expect(store.savingLabel).toBe('')
+
+    // 2. saveClosing failure clears saving state BEFORE opening confirm/error dialog
+    let savingWhenDialogOpened = null
+    let labelWhenDialogOpened = null
+    const dlg = document.createElement('dialog')
+    dlg.open = false
+    dlg.returnValue = ''
+    dlg.showModal = function () {
+      savingWhenDialogOpened = store.saving
+      labelWhenDialogOpened = store.savingLabel
+      this.open = true
+      this.dispatchEvent(new Event('close'))
+    }
+    dlg.close = function () {
+      this.open = false
+    }
+    store.dialogRefs.confirm = dlg
+
+    const savePromise = store.saveClosing()
+    expect(store.saving).toBe(true)
+    expect(store.savingLabel).toBe('দৈনিক হিসাব সেভ হচ্ছে…')
+
+    rejectReq(new Error('Network down'))
+    await savePromise
+
+    expect(savingWhenDialogOpened).toBe(false)
+    expect(labelWhenDialogOpened).toBe('')
+    expect(store.saving).toBe(false)
+    expect(store.savingLabel).toBe('')
+    expect(store.confirmState.title).toBe('Error')
+    fetchSpy.mockRestore()
+  })
+
+  it('guards install popup and refreshLive while a save is active', async () => {
+    localStorage.setItem(STORAGE_KEYS.API_URL, 'https://example.com/exec')
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const { useAppStore } = await import('../src/composables/useAppStore.js')
+    const store = useAppStore()
+
+    // Install popup does not open while saving dialog is open
+    const installDlg = document.createElement('dialog')
+    installDlg.open = false
+    installDlg.showModal = vi.fn(() => {
+      installDlg.open = true
+    })
+    const savingDlg = document.createElement('dialog')
+    savingDlg.open = true
+    store.dialogRefs.install = installDlg
+    store.dialogRefs.saving = savingDlg
+    store.showInstallPopupOnce(false)
+    expect(installDlg.showModal).not.toHaveBeenCalled()
+
+    // refreshLive skips fetching while saving is true
+    store.saving = true
+    await store.refreshLive()
+    expect(fetchSpy).not.toHaveBeenCalled()
+
+    store.saving = false
+    fetchSpy.mockRestore()
+  })
 })

@@ -17,6 +17,7 @@ import ToastPopover from './components/ToastPopover.vue'
 import SyncDialog from './components/dialogs/SyncDialog.vue'
 import InstallDialog from './components/dialogs/InstallDialog.vue'
 import ConfirmDialog from './components/dialogs/ConfirmDialog.vue'
+import SavingDialog from './components/dialogs/SavingDialog.vue'
 
 const store = useAppStore()
 
@@ -72,7 +73,7 @@ function onAppInstalled() {
 }
 
 function onBeforeUnload(e) {
-  if (store.isUnlocked && (store.hasUnsavedDaily || store.hasUnsavedSettings)) {
+  if (store.saving || (store.isUnlocked && (store.hasUnsavedDaily || store.hasUnsavedSettings))) {
     e.preventDefault()
     e.returnValue = ''
   }
@@ -155,5 +156,6 @@ onUnmounted(() => {
   <SyncDialog />
   <InstallDialog />
   <ConfirmDialog />
+  <SavingDialog />
   <ToastPopover />
 </template>

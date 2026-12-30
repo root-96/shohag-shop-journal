@@ -36,7 +36,7 @@ const store = useAppStore()
           type="button"
           class="btn btn-sm btn-outline-secondary"
           @click="store.refreshLive"
-          :disabled="store.syncing"
+          :disabled="store.syncing || store.saving"
           aria-label="Sync live data"
         >
           <i class="fa-solid fa-rotate" :class="{ 'fa-spin': store.syncing }" aria-hidden="true"></i>

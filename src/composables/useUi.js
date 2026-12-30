@@ -11,6 +11,7 @@ export function createUiStore() {
     connect: null,
     install: null,
     confirm: null,
+    saving: null,
     toast: null
   })
 
@@ -187,7 +188,12 @@ export function createUiStore() {
 
   function showInstallPopupOnce(isGasHosted = false) {
     if (installPromptSeen.value || isStandalone.value || isGasHosted) return
-    if (dialogRefs.connect?.open || dialogRefs.confirm?.open || dialogRefs.install?.open) return
+    if (
+      dialogRefs.connect?.open ||
+      dialogRefs.confirm?.open ||
+      dialogRefs.install?.open ||
+      dialogRefs.saving?.open
+    ) return
     markInstallPromptSeen()
     dialogRefs.install?.showModal()
   }

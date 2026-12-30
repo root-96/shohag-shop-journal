@@ -70,10 +70,22 @@ onUnmounted(() => {
           <button type="submit" class="btn btn-sm btn-success" :disabled="!store.draftApiUrl || store.saving">
             Connect &amp; Sync
           </button>
-          <button v-if="store.allowLocalDemo" type="button" class="btn btn-sm btn-outline-secondary" @click="store.useLocalMode">
+          <button
+            v-if="store.allowLocalDemo"
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            :disabled="store.saving"
+            @click="store.useLocalMode"
+          >
             Use Local Demo
           </button>
-          <button v-if="store.allowLocalDemo" type="button" class="btn btn-sm btn-outline-danger ms-auto" @click="store.resetLocalDemo">
+          <button
+            v-if="store.allowLocalDemo"
+            type="button"
+            class="btn btn-sm btn-outline-danger ms-auto"
+            :disabled="store.saving"
+            @click="store.resetLocalDemo"
+          >
             Reset Demo Data
           </button>
           <button

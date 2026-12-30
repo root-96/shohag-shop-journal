@@ -716,6 +716,26 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+.saving-dialog {
+  max-width: 310px;
+  border-radius: 14px;
+}
+
+.saving-dialog::backdrop {
+  background: rgba(6, 15, 13, 0.62);
+  backdrop-filter: blur(2px);
+}
+
+[data-bs-theme="dark"] .saving-dialog::backdrop {
+  background: rgba(1, 4, 9, 0.74);
+}
+
+.saving-spinner {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-width: 0.28em;
+}
+
 /* Native [popover="manual"] toast */
 .app-toast {
   position: fixed;

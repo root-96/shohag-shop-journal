@@ -129,6 +129,7 @@ const store = useAppStore()
                 <button
                   type="button"
                   class="btn btn-sm btn-link text-danger p-0 icon-action-btn"
+                  :disabled="store.saving"
                   @click="store.deleteCapital(c.txnId)"
                   :aria-label="'Delete ' + c.txnId"
                 >

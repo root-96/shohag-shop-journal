@@ -4,8 +4,16 @@ import {
   DEFAULT_SHOP_NAME,
   EMPTY_DB,
   IS_LOCALHOST,
+  LOCAL_DEMO_DELAY_MS,
   STORAGE_KEYS
 } from '../utils/constants.js'
+
+export function waitLocalDemo(ms = LOCAL_DEMO_DELAY_MS) {
+  if (import.meta.env?.VITEST || import.meta.env?.MODE === 'test' || ms <= 0) {
+    return Promise.resolve()
+  }
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
 import { addMonthsIso, shiftIsoDate, todayIso } from '../utils/date.js'
 import { SEED_DB } from '../utils/demo.js'
 import { clone } from '../utils/format.js'
@@ -65,8 +73,19 @@ export function createAuthSyncStore({
   ensureLocalDemoPin()
 
   const saving = shallowRef(false)
+  const savingLabel = shallowRef('')
   const loadingLive = shallowRef(false)
   const syncing = shallowRef(false)
+
+  function startSaving(label = 'ডাটা সেভ হচ্ছে…') {
+    savingLabel.value = label
+    saving.value = true
+  }
+
+  function stopSaving() {
+    saving.value = false
+    savingLabel.value = ''
+  }
 
   const pinInput = shallowRef('')
   const pinError = shallowRef('')
@@ -209,6 +228,7 @@ export function createAuthSyncStore({
       if (!allowLocalDemo) {
         throw new Error('Google Sheet Web App URL is required.')
       }
+      await waitLocalDemo()
       return withMeta ? { data: null, auth: null } : null
     } catch (err) {
       if (err instanceof DOMException && err.name === 'TimeoutError') {
@@ -237,6 +257,7 @@ export function createAuthSyncStore({
         if (res && res.data) applyServerData(res.data)
         if (res && res.auth) auth = res.auth
       } else {
+        await waitLocalDemo(350)
         const expectedDaily = String((db.config && db.config.App_PIN) || '1234').trim()
         if (code !== expectedDaily) {
           throw new Error('ভুল পিন — আবার চেষ্টা করুন')
@@ -264,7 +285,7 @@ export function createAuthSyncStore({
   }
 
   async function refreshLive() {
-    if (syncing.value || (!isGasHosted && !effectiveApiUrl.value)) return
+    if (syncing.value || saving.value || (!isGasHosted && !effectiveApiUrl.value)) return
     syncing.value = true
     try {
       const data = await callBackend('bootstrap')
@@ -294,7 +315,7 @@ export function createAuthSyncStore({
       })
       return
     }
-    saving.value = true
+    startSaving('Google Sheet সংযুক্ত হচ্ছে…')
     try {
       const pinToTry = String(draftPin.value || verifiedPin.value || '').trim()
       if (pinToTry) {
@@ -302,17 +323,21 @@ export function createAuthSyncStore({
         setApiUrl(targetUrl)
         if (res && res.data) applyServerData(res.data)
         applyPinUnlock(pinToTry, res?.auth)
+        stopSaving()
+        closeConnectModal()
         showToast('Google Sheet synced!')
       } else {
         setApiUrl(targetUrl)
         lockNow()
+        stopSaving()
+        closeConnectModal()
         showToast('Sheet connected — unlock with PIN', 'info')
       }
-      closeConnectModal()
     } catch (err) {
+      stopSaving()
       showDialog({ title: 'Sync Failed', message: err.message || String(err), danger: true })
     } finally {
-      saving.value = false
+      stopSaving()
     }
   }
 
@@ -362,6 +387,9 @@ export function createAuthSyncStore({
     verifiedPin,
     db,
     saving,
+    savingLabel,
+    startSaving,
+    stopSaving,
     loadingLive,
     syncing,
     pinInput,

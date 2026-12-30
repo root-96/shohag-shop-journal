@@ -17,6 +17,8 @@ export function createJournalStore({
   db,
   shopName,
   saving,
+  startSaving,
+  stopSaving,
   activeTab,
   callBackend,
   applyServerData,
@@ -211,7 +213,7 @@ export function createJournalStore({
 
   async function saveClosing() {
     if (saving.value) return
-    saving.value = true
+    startSaving('দৈনিক হিসাব সেভ হচ্ছে…')
     try {
       const date = selectedDate.value
       const payload = buildClosingPayload({
@@ -248,11 +250,13 @@ export function createJournalStore({
         persistLocal()
         loadDateIntoForm(date, { updateBaseline: true })
       }
+      stopSaving()
       showToast(`${fmtDate(date)} হিসাব সেভ হয়েছে`)
     } catch (err) {
+      stopSaving()
       showDialog({ title: 'Error', message: err.message || String(err), danger: true })
     } finally {
-      saving.value = false
+      stopSaving()
     }
   }
 

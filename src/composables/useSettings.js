@@ -4,6 +4,8 @@ import { makeUniqueItemId, nonNeg } from '../utils/ledger.js'
 export function createSettingsStore({
   db,
   saving,
+  startSaving,
+  stopSaving,
   pinSessionDays,
   applyPinUnlock,
   callBackend,
@@ -75,13 +77,17 @@ export function createSettingsStore({
     return counts
   })
 
-  async function saveSettings(itemsOverride = null, toastMessage = 'সেটিংস সেভ হয়েছে') {
+  async function saveSettings(
+    itemsOverride = null,
+    toastMessage = 'সেটিংস সেভ হয়েছে',
+    savingMessage = 'সেটিংস সেভ হচ্ছে…'
+  ) {
     if (saving.value) return false
     const itemsToSave = (itemsOverride || db.settings).map((it) => ({
       ...it,
       unitPrice: nonNeg(it.unitPrice)
     }))
-    saving.value = true
+    startSaving(savingMessage)
     try {
       const remote = await callBackend('saveSettings', { items: itemsToSave })
       if (remote) applyServerData(remote)
@@ -90,13 +96,15 @@ export function createSettingsStore({
         persistLocal()
       }
       syncSettingsBaseline()
+      stopSaving()
       showToast(toastMessage)
       return true
     } catch (err) {
+      stopSaving()
       showDialog({ title: 'Error', message: err.message || String(err), danger: true })
       return false
     } finally {
-      saving.value = false
+      stopSaving()
     }
   }
 
@@ -116,7 +124,11 @@ export function createSettingsStore({
       sortOrder: db.settings.length + 1,
       note: newItem.note
     }
-    const ok = await saveSettings([...db.settings, nextItem], 'নতুন আইটেম যোগ হয়েছে')
+    const ok = await saveSettings(
+      [...db.settings, nextItem],
+      'নতুন আইটেম যোগ হয়েছে',
+      'নতুন আইটেম যোগ হচ্ছে…'
+    )
     if (ok) {
       newItem.displayName = ''
       newItem.unitPrice = null
@@ -135,7 +147,7 @@ export function createSettingsStore({
         message: '৪ থেকে ৮ সংখ্যার পিন দিন (যেমন: 4567)'
       })
     }
-    saving.value = true
+    startSaving('পিন আপডেট হচ্ছে…')
     try {
       const remote = await callBackend('saveSettings', { appPin: pinStr })
       if (remote) applyServerData(remote)
@@ -147,11 +159,13 @@ export function createSettingsStore({
         applyPinUnlock(pinStr, { unlockDays: 1 })
       }
       newPin.value = ''
+      stopSaving()
       showToast('নতুন পিন সেভ হয়েছে')
     } catch (err) {
+      stopSaving()
       showDialog({ title: 'Error', message: err.message || String(err), danger: true })
     } finally {
-      saving.value = false
+      stopSaving()
     }
   }
 

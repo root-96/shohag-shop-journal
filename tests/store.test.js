@@ -278,4 +278,72 @@ describe('useAppStore integration', () => {
     store.draftPin = '5678'
     expect(store.isSyncFieldDirty('pin')).toBe(true)
   })
+
+  it('auto-switches capForm.type when toggling capForm.direction', async () => {
+    const { nextTick } = await import('vue')
+    localStorage.setItem(STORAGE_KEYS.API_URL, '')
+    const { useAppStore } = await import('../src/composables/useAppStore.js')
+    const store = useAppStore()
+
+    expect(store.capForm.direction).toBe('IN')
+    expect(store.capForm.type).toBe('Added Invest')
+
+    store.capForm.direction = 'OUT'
+    await nextTick()
+    expect(store.capForm.type).toBe('Shop Expense')
+
+    store.capForm.type = 'Owner Withdraw'
+    store.capForm.direction = 'IN'
+    await nextTick()
+    expect(store.capForm.type).toBe('Added Invest')
+
+    store.capForm.type = 'Initial Invest'
+    store.capForm.direction = 'OUT'
+    await nextTick()
+    expect(store.capForm.type).toBe('Shop Expense')
+
+    store.capForm.direction = 'IN'
+    await nextTick()
+    expect(store.capForm.type).toBe('Added Invest')
+  })
+
+  it('preserves historical card unitRate on saved dates while unsaved dates use updated Settings price', async () => {
+    localStorage.setItem(STORAGE_KEYS.API_URL, '')
+    const { useAppStore } = await import('../src/composables/useAppStore.js')
+    const store = useAppStore()
+
+    const card = store.db.settings.find((s) => s.itemId === 'CARD_GP_29')
+    expect(card).toBeTruthy()
+    const origPrice = card.unitPrice
+
+    // Load saved historical date (2026-12-06)
+    store.selectedDate = '2026-12-06'
+    await Promise.resolve()
+    const savedDetail = store.db.details.find(
+      (d) => d.date === '2026-12-06' && d.itemId === 'CARD_GP_29'
+    )
+    expect(savedDetail).toBeTruthy()
+    const savedRate = Number(savedDetail.unitRate)
+    const beforeCardsTotal = store.liveCardsTotal
+
+    // Update Settings price
+    card.unitPrice = origPrice + 10
+    await Promise.resolve()
+
+    // Historical saved date keeps its saved rate & total
+    expect(store.cardRateFor(card)).toBe(savedRate)
+    expect(store.liveCardsTotal).toBe(beforeCardsTotal)
+
+    // Unsaved future date picks up the new Settings price and stays reactive without switching dates
+    store.selectedDate = '2027-01-15'
+    await Promise.resolve()
+    store.formCardQty.CARD_GP_29 = 2
+    expect(store.cardRateFor(card)).toBe(origPrice + 10)
+    expect(store.liveCardsTotal).toBe(2 * (origPrice + 10))
+
+    card.unitPrice = origPrice + 20
+    await Promise.resolve()
+    expect(store.cardRateFor(card)).toBe(origPrice + 20)
+    expect(store.liveCardsTotal).toBe(2 * (origPrice + 20))
+  })
 })

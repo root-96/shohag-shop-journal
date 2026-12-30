@@ -160,6 +160,40 @@ describe('ledger math & historical inactive items', () => {
     expect(payload.items[2].unitRate).toBe(0)
   })
 
+  it('falls back to qty * unitRate when detail lineTotal is 0 or blank', () => {
+    const rows = computeJournalRows(
+      [{ date: '2026-12-29', cashInHand: 1000 }],
+      [
+        { date: '2026-12-29', category: 'MFS', itemId: 'MFS_BKASH', qty: 1, unitRate: 5000, lineTotal: 5000 },
+        { date: '2026-12-29', category: 'CARD', itemId: 'CARD_GP_29', qty: 10, unitRate: 29, lineTotal: 0 },
+        { date: '2026-12-29', category: 'CARD', itemId: 'CARD_GP_39', qty: 2, unitRate: 39, lineTotal: '' }
+      ],
+      []
+    )
+    expect(rows[0].mfsTotal).toBe(5000)
+    expect(rows[0].cardsTotal).toBe(368)
+    expect(rows[0].totalAssets).toBe(6368)
+  })
+
+  it('honors formCardRates in buildClosingPayload and falls back to Settings unitPrice', () => {
+    const payload = buildClosingPayload({
+      date: '2026-12-29',
+      mfsItems: [],
+      simItems: [],
+      cardItems: [
+        { itemId: 'CARD_GP_29', displayName: 'GP 29', unitPrice: 35 },
+        { itemId: 'CARD_GP_39', displayName: 'GP 39', unitPrice: 45 }
+      ],
+      formBalances: {},
+      formCardQty: { CARD_GP_29: 10, CARD_GP_39: 2 },
+      formCardRates: { CARD_GP_29: 29 },
+      formCash: 0,
+      formNotes: ''
+    })
+    expect(payload.items[0].unitRate).toBe(29)
+    expect(payload.items[1].unitRate).toBe(45)
+  })
+
   it('formats WhatsApp summary with DD/MM/YYYY date', () => {
     const text = buildWhatsAppSummary({
       shopName: 'বিসমিল্লাহ টেলিকম',

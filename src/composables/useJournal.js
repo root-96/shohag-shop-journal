@@ -27,6 +27,7 @@ export function createJournalStore({
   const selectedDate = shallowRef(today.value)
   const formBalances = reactive({})
   const formCardQty = reactive({})
+  const formCardRates = reactive({})
   const formCash = shallowRef('')
   const formNotes = shallowRef('')
   const savedBaseline = reactive({
@@ -73,6 +74,12 @@ export function createJournalStore({
   const journalRows = computed(() => computeJournalRows(db.journal, db.details, db.capital))
   const isSavedDay = computed(() => db.journal.some((j) => j.date === selectedDate.value))
 
+  function cardRateFor(item) {
+    return formCardRates[item.itemId] !== undefined
+      ? nonNeg(formCardRates[item.itemId])
+      : nonNeg(item.unitPrice)
+  }
+
   const liveMfsTotal = computed(() =>
     visibleMfsItems.value.reduce((sum, it) => sum + nonNeg(formBalances[it.itemId]), 0)
   )
@@ -81,7 +88,7 @@ export function createJournalStore({
   )
   const liveCardsTotal = computed(() =>
     visibleCardItems.value.reduce(
-      (sum, it) => sum + nonNeg(formCardQty[it.itemId]) * nonNeg(it.unitPrice),
+      (sum, it) => sum + nonNeg(formCardQty[it.itemId]) * cardRateFor(it),
       0
     )
   )
@@ -112,6 +119,7 @@ export function createJournalStore({
     Object.keys(formBalances).forEach((k) => delete formBalances[k])
     Object.keys(formCardQty).forEach((k) => delete formCardQty[k])
     if (updateBaseline) {
+      Object.keys(formCardRates).forEach((k) => delete formCardRates[k])
       Object.keys(savedBaseline.balances).forEach((k) => delete savedBaseline.balances[k])
       Object.keys(savedBaseline.cardQty).forEach((k) => delete savedBaseline.cardQty[k])
     }
@@ -121,7 +129,12 @@ export function createJournalStore({
       if (it.category === 'CARD') {
         const q = found ? Number(found.qty) : 0
         formCardQty[it.itemId] = q > 0 ? q : ''
-        if (updateBaseline) savedBaseline.cardQty[it.itemId] = nonNeg(q)
+        if (updateBaseline) {
+          savedBaseline.cardQty[it.itemId] = nonNeg(q)
+          if (found && Number(found.unitRate) > 0) {
+            formCardRates[it.itemId] = nonNeg(found.unitRate)
+          }
+        }
       } else {
         const v = found ? Number(found.unitRate) : 0
         formBalances[it.itemId] = v > 0 ? v : ''
@@ -208,6 +221,7 @@ export function createJournalStore({
         cardItems: visibleCardItems.value,
         formBalances,
         formCardQty,
+        formCardRates,
         formCash: formCash.value,
         formNotes: formNotes.value
       })
@@ -246,6 +260,8 @@ export function createJournalStore({
     selectedDate,
     formBalances,
     formCardQty,
+    formCardRates,
+    cardRateFor,
     formCash,
     formNotes,
     visibleMfsItems,

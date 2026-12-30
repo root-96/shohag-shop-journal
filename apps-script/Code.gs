@@ -304,21 +304,42 @@ function saveClosing_(payload) {
     detailsSheet.getRange(nextDetRow, 1, newDetailRows.length, 7).setValues(newDetailRows);
   }
 
-  // 2. Upsert Daily_Journal!A,E,L,M (leaving formula columns B:D and F:K untouched)
+  // 2. Upsert Daily_Journal!A,E,L,M (keeping chronological order and formulas intact)
   const jourLast = findLastDataRow_(journalSheet, 1);
   let targetRow = 0;
+  let insertBeforeRow = 0;
   if (jourLast >= 2) {
     const existingDates = journalSheet.getRange(2, 1, jourLast - 1, 1).getValues();
     for (let i = 0; i < existingDates.length; i++) {
-      if (formatDate_(existingDates[i][0]) === date) {
+      const existingDate = formatDate_(existingDates[i][0]);
+      if (existingDate === date) {
         targetRow = i + 2;
         break;
+      }
+      if (!insertBeforeRow && existingDate && existingDate > date) {
+        insertBeforeRow = i + 2;
       }
     }
   }
   if (!targetRow) {
-    targetRow = Math.max(jourLast + 1, 2);
-    journalSheet.getRange(targetRow, 1).setValue(date);
+    if (insertBeforeRow === 2) {
+      journalSheet.insertRowAfter(2);
+      journalSheet.getRange(3, 1).setValue(journalSheet.getRange(2, 1).getValue());
+      journalSheet.getRange(3, 5).setValue(journalSheet.getRange(2, 5).getValue());
+      journalSheet.getRange(3, 12, 1, 2).setValues(journalSheet.getRange(2, 12, 1, 2).getValues());
+      ensureJournalFormulas_(journalSheet, 3, true);
+      targetRow = 2;
+      journalSheet.getRange(targetRow, 1).setValue(date);
+    } else if (insertBeforeRow > 2) {
+      journalSheet.insertRowBefore(insertBeforeRow);
+      targetRow = insertBeforeRow;
+      journalSheet.getRange(targetRow, 1).setValue(date);
+      ensureJournalFormulas_(journalSheet, targetRow, true);
+    } else {
+      targetRow = Math.max(jourLast + 1, 2);
+      journalSheet.getRange(targetRow, 1).setValue(date);
+      ensureJournalFormulas_(journalSheet, targetRow, false);
+    }
   }
 
   const nowStr = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
@@ -327,6 +348,30 @@ function saveClosing_(payload) {
 
   SpreadsheetApp.flush();
   return getBootstrapData_();
+}
+
+function ensureJournalFormulas_(journalSheet, targetRow, inserted) {
+  const srcRow = targetRow > 2 ? targetRow - 1 : (inserted ? targetRow + 1 : 0);
+  if (srcRow >= 2) {
+    const bdBlank = journalSheet.getRange(targetRow, 2, 1, 3).getFormulas()[0].some(function (f) { return !f; });
+    if (bdBlank) {
+      journalSheet.getRange(srcRow, 2, 1, 3)
+        .copyTo(journalSheet.getRange(targetRow, 2, 1, 3), SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false);
+    }
+    const fkBlank = journalSheet.getRange(targetRow, 6, 1, 6).getFormulas()[0].some(function (f) { return !f; });
+    if (fkBlank) {
+      journalSheet.getRange(srcRow, 6, 1, 6)
+        .copyTo(journalSheet.getRange(targetRow, 6, 1, 6), SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false);
+      const kFormula = targetRow === 2
+        ? '=IF(A2="", "", J2)'
+        : '=IF(A' + targetRow + '="", "", J' + targetRow + '-J' + (targetRow - 1) + ')';
+      journalSheet.getRange(targetRow, 11).setFormula(kFormula);
+    }
+  }
+  if (inserted) {
+    const nextRow = targetRow + 1;
+    journalSheet.getRange(nextRow, 11).setFormula('=IF(A' + nextRow + '="", "", J' + nextRow + '-J' + targetRow + ')');
+  }
 }
 
 function addCapital_(payload) {

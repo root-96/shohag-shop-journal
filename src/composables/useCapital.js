@@ -1,4 +1,4 @@
-import { computed, reactive } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { CAPITAL_CHANNELS, CAPITAL_TYPES } from '../utils/constants.js'
 import { nowDateTime } from '../utils/date.js'
 import { sortCapitalRows, sumCapital } from '../utils/ledger.js'
@@ -21,6 +21,17 @@ export function createCapitalStore({
     channel: 'Cash',
     note: ''
   })
+
+  watch(
+    () => capForm.direction,
+    (dir) => {
+      if (dir === 'OUT' && (capForm.type === 'Initial Invest' || capForm.type === 'Added Invest')) {
+        capForm.type = 'Shop Expense'
+      } else if (dir === 'IN' && (capForm.type === 'Owner Withdraw' || capForm.type === 'Shop Expense')) {
+        capForm.type = 'Added Invest'
+      }
+    }
+  )
 
   const capBaseline = reactive({
     date: capForm.date,

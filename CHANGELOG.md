@@ -2,6 +2,13 @@
 
 All notable changes to **Shohag Shop Journal** are documented in this file.
 
+## [v2.1.2] - 2026-12-31
+### Fixed & Improved
+- **Line-Total Fallback:** Added `detailLineTotal()` fallback (`qty × unitRate`) in `computeJournalRows()` when a detail row's `lineTotal` is missing or `0`.
+- **Historical Card Rates:** Preserved per-date saved card `unitRate` via `formCardRates` / `cardRateFor()` on saved dates while keeping unsaved dates reactive to `Settings` price updates.
+- **Capital Direction Sync:** Auto-switches `capForm.type` when toggling `capForm.direction` (`OUT` + `Initial Invest`/`Added Invest` → `Shop Expense`; `IN` + `Owner Withdraw`/`Shop Expense` → `Added Invest`).
+- **Backdated Journal Safety (Apps Script):** Updated `saveClosing_()` to keep `Daily_Journal` chronologically sorted on backdated inserts (using row-2 safe `insertRowAfter(2)` so `Dashboard` ranges never shift past the first entry) and added `ensureJournalFormulas_()` to copy missing `B:D`/`F:K` formulas and maintain column `K` delta formulas.
+
 ## [v2.1.1] - 2026-12-24
 ### Improved (Android Mobile UX, Touch Targets & Layout Polish)
 - **Text Scaling & Safe Areas:** Added `<meta name="text-scale" content="scale">`, `font-size-adjust: from-font`, `text-wrap: balance` on headings, `overflow-wrap: break-word` on `body`, `scroll-padding-top`/`scroll-padding-bottom` on `html`, and `env(safe-area-inset-*)` insets on `.topbar`, `.mobile-save-dock`, and `.app-toast`.

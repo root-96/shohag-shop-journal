@@ -5,6 +5,11 @@ export function nonNeg(v) {
   return Math.max(0, Number(v) || 0)
 }
 
+export function detailLineTotal(d) {
+  const lt = Number(d?.lineTotal)
+  return lt > 0 ? lt : nonNeg(d?.qty) * nonNeg(d?.unitRate)
+}
+
 export function getSavedNonZeroIdsForDate(details, dateStr) {
   return new Set(
     (details || [])
@@ -85,7 +90,7 @@ export function computeJournalRows(journal, details, capital) {
     const sumCat = (c) =>
       dayItems
         .filter((d) => d.category === c)
-        .reduce((s, d) => s + Number(d.lineTotal || 0), 0)
+        .reduce((s, d) => s + detailLineTotal(d), 0)
     const mfsTotal = dayItems.length ? sumCat('MFS') : Number(j.mfsTotal || 0)
     const simTotal = dayItems.length ? sumCat('SIM') : Number(j.simTotal || 0)
     const cardsTotal = dayItems.length ? sumCat('CARD') : Number(j.cardsTotal || 0)
@@ -136,6 +141,7 @@ export function buildClosingPayload({
   cardItems,
   formBalances,
   formCardQty,
+  formCardRates = {},
   formCash,
   formNotes
 }) {
@@ -159,7 +165,10 @@ export function buildClosingPayload({
       category: 'CARD',
       itemName: it.displayName,
       qty: nonNeg(formCardQty[it.itemId]),
-      unitRate: nonNeg(it.unitPrice)
+      unitRate:
+        formCardRates[it.itemId] !== undefined
+          ? nonNeg(formCardRates[it.itemId])
+          : nonNeg(it.unitPrice)
     }))
   ]
   return {

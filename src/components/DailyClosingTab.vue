@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useAppStore } from '../composables/useAppStore.js'
 import { fmtMoney, isZeroValue } from '../utils/format.js'
+import { nonNeg } from '../utils/ledger.js'
 import BrandIcon from './shared/BrandIcon.vue'
 import DateStepper from './shared/DateStepper.vue'
 
@@ -98,7 +99,7 @@ const walletSections = computed(() => [
               {{ item.displayName }}
               <span v-if="!item.active" class="badge badge-subtle border ms-1">Inactive</span>
             </div>
-            <small class="text-secondary num">দর: {{ fmtMoney(item.unitPrice) }} / টি</small>
+            <small class="text-secondary num">দর: {{ fmtMoney(store.cardRateFor(item)) }} / টি</small>
           </div>
         </label>
         <div class="d-flex align-items-center gap-2 ms-auto flex-nowrap">
@@ -132,7 +133,7 @@ const walletSections = computed(() => [
             </button>
           </div>
           <div class="text-end num fw-bold card-line-total text-nowrap">
-            {{ fmtMoney((Number(store.formCardQty[item.itemId]) || 0) * Number(item.unitPrice || 0)) }}
+            {{ fmtMoney(nonNeg(store.formCardQty[item.itemId]) * store.cardRateFor(item)) }}
           </div>
         </div>
       </div>
